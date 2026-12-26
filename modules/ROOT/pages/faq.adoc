@@ -1,17 +1,17 @@
-[[spring-ldap-faq]]
-= Spring LDAP FAQ
+[[infra-ldap-faq]]
+= INFRA LDAP 常见问题
 :page-section-summary-toc: 1
 
 [[operational-attributes]]
-== Operational Attributes
+== 操作属性
 
 [[how-do-i-remove-an-operational-attribute-by-using-context-removeattributevalue]]
-=== How do I remove an operational attribute by using `context.removeAttributeValue()`?
+=== 如何用 `context.removeAttributeValue()` 删除操作属性？
 
-By default, the `DirContextAdapter` reads only the visible attributes. This is because the operational attributes are returned by the server only if explicitly asked for, and there is no way for Spring LDAP to know the attributes for which to ask. This means that the `DirContextAdapter` is not populated with the operational attributes. Consequently, the `removeAttributeValue` does not have any effect (since, from the point of view of the  `DirContextAdapter`, it was not there in the first place).
+默认情况下，`DirContextAdapter` 只读取普通可见属性。服务器只有在显式请求时才返回操作属性，而 INFRA LDAP 无法预先知道需要请求哪些属性。因此，适配器中没有这些属性，调用 `removeAttributeValue` 不会产生修改。
 
-There are basically two ways to do this:
+有两种解决方法：
 
-* Use a search or lookup method that takes the attribute names as an argument, such as `LdapTemplate#lookup(Name, String[], ContextMapper)`. Then use a `ContextMapper` implementation that returns the supplied `DirContextAdapter` in `mapFromContext()`.
+* 使用可以指定属性名称的搜索或查找方法，例如 `LdapTemplate#lookup(Name, String[], ContextMapper)`，并在 `ContextMapper` 的 `mapFromContext()` 中返回收到的 `DirContextAdapter`。
 
-* Use `LdapTemplate#modifyAttributes(Name, ModificationItem[])` directly, manually building the `ModificationItem` array.
+* 直接调用 `LdapTemplate#modifyAttributes(Name, ModificationItem[])`，手动构造 `ModificationItem` 数组。

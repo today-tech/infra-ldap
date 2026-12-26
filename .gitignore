@@ -9,6 +9,7 @@ build
 *.iml
 *.ipr
 .idea
+.codegraph/
 *.iws
 out
 node_modules

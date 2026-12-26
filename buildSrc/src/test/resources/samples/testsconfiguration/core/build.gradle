@@ -1,2 +1,5 @@
-apply plugin: 'io.spring.convention.tests-configuration'
+apply plugin: 'infra.convention.tests-configuration'
 apply plugin: 'java' // second to test ordering
+
+// This project only supplies a fixture class to the web tests.
+test { failOnNoDiscoveredTests = false }

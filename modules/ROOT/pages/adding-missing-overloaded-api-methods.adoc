@@ -1,14 +1,14 @@
 [[adding-missing-overloaded-api-methods]]
-= Adding Missing Overloaded API Methods
+= 补充 API 重载方法
 
-This section covers how to add your own overloaded API methods to implement new functionality.
+本节介绍如何自行添加重载方法以扩展功能。
 
 [[implementing-custom-search-methods]]
-== Implementing Custom Search Methods
+== 实现自定义搜索方法
 
-`LdapTemplate` contains several overloaded versions of the most common operations in `DirContext`. However, we have not provided an alternative for each and every method signature, mostly because there are so many of them. We have, however, provided a means to call whichever `DirContext` method you want and still get the benefits that `LdapTemplate` provides.
+`LdapTemplate` 为 `DirContext` 中常见操作提供了多个重载。即使某个签名没有对应的重载，也可以调用原始 `DirContext` 方法，同时让 `LdapTemplate` 管理资源和异常。
 
-Suppose you want to call the following `DirContext` method:
+假设你需要调用以下 `DirContext` 方法：
 
 ====
 [source,java]
@@ -18,7 +18,7 @@ NamingEnumeration search(Name name, String filterExpr, Object[] filterArgs, Sear
 ----
 ====
 
-There is no corresponding overloaded method in `LdapTemplate`. The way to solve this is to use a custom `SearchExecutor` implementation, as follows:
+`LdapTemplate` 没有对应的重载，可以实现自定义 `SearchExecutor`：
 
 ====
 [source,java]
@@ -30,9 +30,9 @@ public interface SearchExecutor {
 ----
 ====
 
-In your custom executor, you have access to a `DirContext` object, which you can use to call the method you want. You can then provide a handler that is responsible for mapping attributes and collecting the results. You can, for example, use one of the available implementations of `CollectingNameClassPairCallbackHandler`, which collects the mapped results in an internal list. In order to actually perform the search, you need to call the `search` method in `LdapTemplate` that takes an executor and a handler as arguments. Finally, you need to return whatever your handler has collected. The following example shows how to do all of that:
+执行器可以访问 `DirContext` 并调用所需方法，再由处理器映射属性并收集结果。例如，`CollectingNameClassPairCallbackHandler` 的实现会把映射结果收集到列表中。调用接受执行器和处理器的 `LdapTemplate#search`，最后返回处理器收集的结果：
 
-.A custom search method using `SearchExecutor` and `AttributesMapper`
+.使用 `SearchExecutor` 和 `AttributesMapper` 的自定义搜索
 ====
 [source,java]
 [subs="verbatim,quotes"]
@@ -59,9 +59,9 @@ public class PersonRepoImpl implements PersonRepo {
 ----
 ====
 
-If you prefer the `ContextMapper` to the `AttributesMapper`, the following example shows what it would look like:
+如果更适合使用 `ContextMapper`，可以改写为：
 
-.A custom search method using `SearchExecutor` and `ContextMapper`
+.使用 `SearchExecutor` 和 `ContextMapper` 的自定义搜索
 ====
 [source,java]
 [subs="verbatim,quotes"]
@@ -88,12 +88,12 @@ public class PersonRepoImpl implements PersonRepo {
 ----
 ====
 
-NOTE: When you use the `ContextMapperCallbackHandler`, you must make sure that you have called `setReturningObjFlag(true)` on your `SearchControls` instance.
+NOTE: 使用 `ContextMapperCallbackHandler` 时，必须对 `SearchControls` 调用 `setReturningObjFlag(true)`。
 
 [[implementing-other-custom-context-methods]]
-== Implementing Other Custom Context Methods
+== 实现其他自定义上下文方法
 
-In the same manner as for custom `search` methods, you can actually call any method in `DirContext` by using a `ContextExecutor`, as follows:
+与自定义搜索一样，可以通过 `ContextExecutor` 调用 `DirContext` 的任意方法：
 
 ====
 [source,java]
@@ -105,7 +105,7 @@ public interface ContextExecutor {
 ----
 ====
 
-When implementing a custom `ContextExecutor`, you can choose between using the `executeReadOnly()` or the `executeReadWrite()` method. Suppose you want to call the following method:
+自定义 `ContextExecutor` 可以交给 `executeReadOnly()` 或 `executeReadWrite()` 执行。假设要调用以下方法：
 
 ====
 [source,java]
@@ -115,9 +115,9 @@ Object lookupLink(Name name)
 ----
 ====
 
-The method is available in `DirContext`, but there is no matching method in `LdapTemplate`. It is a lookup method, so it should be read-only. We can implement it as follows:
+这个查找方法在 `DirContext` 中存在，但在 `LdapTemplate` 中没有对应方法。它是只读操作，可以这样实现：
 
-.A custom `DirContext` method using `ContextExecutor`
+.使用 `ContextExecutor` 调用自定义 `DirContext` 方法
 ====
 [source,java]
 [subs="verbatim,quotes"]
@@ -139,6 +139,6 @@ public class PersonRepoImpl implements PersonRepo {
 ----
 ====
 
-In the same manner, you can perform a read-write operation by using the `executeReadWrite()` method.
+同理，读写操作可以使用 `executeReadWrite()`。
 
 

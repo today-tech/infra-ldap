@@ -1,7 +1,7 @@
 [[configuration]]
-= Configuration
+= 配置
 
-The recommended way of configuring Spring LDAP is to use the custom XML configuration namespace. To make this available, you need to include the Spring LDAP namespace declaration in your bean file, as follows:
+建议使用自定义 XML 命名空间配置 INFRA LDAP。首先在 Bean 配置文件中声明该命名空间：
 
 ====
 [source,java]
@@ -16,12 +16,12 @@ The recommended way of configuring Spring LDAP is to use the custom XML configur
 ====
 
 [[contextsource-configuration]]
-== `ContextSource` Configuration
+== 配置 `ContextSource`
 
-`ContextSource` is defined by using an `<ldap:context-source>` tag.
-The simplest possible `context-source` declaration requires you to specify a server URL, a username, and a password, as follows:
+使用 `<ldap:context-source>` 定义 `ContextSource`。
+最简单的配置只需指定服务器 URL、用户名和密码：
 
-.Simplest possible context-source declaration
+.最简 `context-source` 配置
 ====
 [source,java]
 [subs="verbatim,quotes"]
@@ -34,48 +34,48 @@ The simplest possible `context-source` declaration requires you to specify a ser
 ----
 ====
 
-The preceding example creates an `LdapContextSource` with default values (see the table after this paragraph) and the URL and authentication credentials as specified.
-The configurable attributes on context-source are as follows (required attributes marked with *):
+此示例按给定的 URL 和凭据创建 `LdapContextSource`，其余属性采用下表所列默认值。
+`context-source` 支持以下属性，带 * 的为必填项：
 
-.ContextSource Configuration Attributes
+.`ContextSource` 配置属性
 [cols="2,3,5"]
 |===
-| Attribute | Default | Description
+| 属性 | 默认值 | 说明
 
 | `id`
 | `contextSource`
-|  The ID of the created bean.
+|  所创建 Bean 的 ID。
 
 | `username`
 |
-|  The username (principal) to use when authenticating with the LDAP server.
-   This is usually the distinguished name of an admin user (for example, `cn=Administrator`) but may differ depending on server and authentication method.
-   Required if `authentication-source-ref` is not explicitly configured.
+|  向 LDAP 服务器认证所用的用户名（主体）。
+   通常是管理员用户的 DN，例如 `cn=Administrator`；具体取决于服务器和认证方式。
+   未显式配置 `authentication-source-ref` 时必填。
 
 | `password`
 |
-|  The password (credentials) to use when authenticating with the LDAP server. Required if `authentication-source-ref` is not explicitly configured.
+|  向 LDAP 服务器认证所用的密码。未显式配置 `authentication-source-ref` 时必填。
 
 | `url` *
 |
-|  The URL of the LDAP server to use. The URL should be in the following format: `ldap://myserver.example.com:389`.
-   For SSL access, use the `ldaps` protocol and the appropriate port -- for example, `ldaps://myserver.example.com:636`.
-   If you want fail-over functionality, you can specify more than one URL, separated by commas (`,`).
+|  LDAP 服务器的 URL，例如 `ldap://myserver.example.com:389`。
+   使用 SSL 时，请采用 `ldaps` 协议和相应端口，例如 `ldaps://myserver.example.com:636`。
+   需要故障转移时，可以用逗号（`,`）分隔多个 URL。
 
 | `base`
 | `LdapUtils.emptyLdapName()`
-|  The base DN. When this attribute has been configured, all Distinguished Names supplied to and received from LDAP operations are relative to the specified LDAP path.
-   This can significantly simplify working against the LDAP tree. However, there are several occasions when you need to have access to the base path.
-   For more information on this, see xref:configuration.adoc#base-context-configuration[Obtaining a Reference to the Base LDAP Path]
+|  基础 DN。设置后，LDAP 操作接收和返回的 DN 均相对于该路径。
+   相对 DN 可以简化操作，但有时仍需要访问基础路径。
+   详情参阅 xref:configuration.adoc#base-context-configuration[获取 LDAP 基础路径]。
 
 | `anonymous-read-only`
 | `false`
-|  Defines whether read-only operations are performed by using an anonymous (unauthenticated) context.
-   Note that setting this parameter to `true` together with the compensating transaction support is not supported and is rejected.
+|  是否使用匿名（未经认证的）上下文执行只读操作。
+   不允许将此属性设置为 `true` 的同时使用补偿事务。
 
 | `referral`
 | `null`
-a|  Defines the strategy with which to handle referrals, as described https://docs.oracle.com/javase/jndi/tutorial/ldap/referral/jndi.html[here]. The valid values are:
+a|  用于处理 LDAP 转介的策略，参阅 https://docs.oracle.com/javase/jndi/tutorial/ldap/referral/jndi.html[JNDI 文档]。可选值：
 
 * `ignore`
 * `follow`
@@ -83,139 +83,137 @@ a|  Defines the strategy with which to handle referrals, as described https://do
 
 | `native-pooling`
 | `false`
-|  Specify whether native Java LDAP connection pooling should be used. Consider using Spring LDAP connection pooling instead. See xref:pooling.adoc[Pooling Support] for more information.
+|  是否启用 Java 原生 LDAP 连接池。也可以使用 INFRA LDAP 连接池，参阅 xref:pooling.adoc[连接池支持]。
 
 | `authentication-source-ref`
-|  A `SimpleAuthenticationSource` instance.
-|  ID of the `AuthenticationSource` instance to use (see xref:configuration.adoc#spring-ldap-custom-principal-credentials-management[Custom Principal and Credentials Management]).
+|  一个 `SimpleAuthenticationSource` 实例。
+|  `AuthenticationSource` 实例的 ID，参阅 xref:configuration.adoc#infra-ldap-custom-principal-credentials-management[自定义主体与凭据管理]。
 
 | `authentication-strategy-ref`
-|  A `SimpleDirContextAuthenticationStrategy` instance.
-|  ID of the `DirContextAuthenticationStrategy` instance to use (see xref:configuration.adoc#spring-ldap-custom-dircontext-authentication-processing[Custom `DirContext` Authentication Processing]).
+|  一个 `SimpleDirContextAuthenticationStrategy` 实例。
+|  `DirContextAuthenticationStrategy` 实例的 ID，参阅 xref:configuration.adoc#infra-ldap-custom-dircontext-authentication-processing[自定义 `DirContext` 认证]。
 
 | `base-env-props-ref`
 |
-|  A reference to a `Map` of custom environment properties that should supplied with the environment sent to the `DirContext` on construction.
+|  自定义环境属性 `Map` 的引用。这些属性会在创建 `DirContext` 时传入。
 |===
 
 [[dircontext-authentication]]
-=== `DirContext` Authentication
+=== `DirContext` 认证
 
-When `DirContext` instances are created to be used for performing operations on an LDAP server, these contexts often need to be authenticated.
-Spring LDAP offers various options for configuring this.
+在 LDAP 服务器上执行操作之前，通常需要对所创建的 `DirContext` 进行认证。
+INFRA LDAP 提供多种上下文认证配置方式。
 
-NOTE: This section refers to authenticating contexts in the core functionality of the `ContextSource`, to construct `DirContext` instances for use by `LdapClient` and `LdapTemplate`. LDAP is commonly used for the sole purpose of user authentication, and the `ContextSource` may be used for that as well. That process is discussed in xref:user-authentication.adoc[User Authentication using Spring LDAP].
+NOTE: 此处讨论的是 `ContextSource` 为 `LdapClient` 和 `LdapTemplate` 创建 `DirContext` 时进行的上下文认证。通过 LDAP 验证应用用户身份是另一种用途，参阅 xref:user-authentication.adoc[用户认证]。
 
-By default, authenticated contexts are created for both read-only and read-write operations. You should specify the `username` and `password` of the LDAP user to be used for authentication on the `context-source` element.
+默认情况下，只读和读写操作都使用经认证的上下文。请在 `context-source` 元素上设置 LDAP 用户的 `username` 和 `password`。
 
-NOTE: If `username` is the Distinguished Name (DN) of an LDAP user, it needs to be the full DN of the user from the root of the LDAP tree, regardless of whether a `base` LDAP path has been specified on the `context-source` element.
+NOTE: 如果 `username` 是 LDAP 用户的 DN，无论是否在 `context-source` 上设置了 `base`，都必须提供从目录根开始的完整 DN。
 
-Some LDAP server setups allow anonymous read-only access. If you want to use anonymous contexts for read-only operations, set the `anonymous-read-only` attribute to `true`.
+某些服务器允许匿名只读访问。如需使用匿名上下文执行只读操作，请将 `anonymous-read-only` 设为 `true`。
 
-[[spring-ldap-custom-dircontext-authentication-processing]]
-==== Custom `DirContext` Authentication Processing
+[[infra-ldap-custom-dircontext-authentication-processing]]
+==== 自定义 `DirContext` 认证
 
-The default authentication mechanism used in Spring LDAP is `SIMPLE` authentication. This means that the principal (as specified by the `username` attribute) and the credentials (as specified by the `password`) are set in the `Hashtable` that is sent to the `DirContext` implementation constructor.
+INFRA LDAP 默认使用 `SIMPLE` 认证。主体（`username`）和凭据（`password`）存放在传给 `DirContext` 实现构造方法的 `Hashtable` 中。
 
-There are many occasions when this processing is not sufficient. For instance, LDAP Servers are commonly set up to accept communication only on a secure TLS channel. There might be a need to use the particular LDAP Proxy Auth mechanism or other concerns.
+默认机制不一定满足所有要求。例如，服务器可能要求通过安全的 TLS 通道通信，或要求使用 LDAP 代理认证。
 
-You can specify an alternative authentication mechanism by supplying a `DirContextAuthenticationStrategy` implementation reference to the `context-source` element. To do so, set the `authentication-strategy-ref` attribute.
+要使用其他认证机制，请在 `context-source` 上通过 `authentication-strategy-ref` 引用一个 `DirContextAuthenticationStrategy` 实现。
 
 [[tls]]
 ===== TLS
 
-Spring LDAP provides two different configuration options for LDAP servers that require TLS secure channel communication: `DefaultTlsDirContextAuthenticationStrategy` and `ExternalTlsDirContextAuthenticationStrategy`.
-Both implementations negotiate a TLS channel on the target connection, but they differ in the actual authentication mechanism.
-Where `DefaultTlsDirContextAuthenticationStrategy` applies SIMPLE authentication on the secure channel (by using the specified `username` and `password`), the `ExternalTlsDirContextAuthenticationStrategy` uses EXTERNAL SASL authentication, applying a client certificate that is configured by using system properties for authentication.
+对于要求 TLS 安全通道的 LDAP 服务器，INFRA LDAP 提供 `DefaultTlsDirContextAuthenticationStrategy` 和 `ExternalTlsDirContextAuthenticationStrategy` 两种策略。
+两者都会在目标连接上协商 TLS 通道，但采用不同的认证方式。
+`DefaultTlsDirContextAuthenticationStrategy` 在安全通道上使用指定的 `username` 和 `password` 进行 SIMPLE 认证。`ExternalTlsDirContextAuthenticationStrategy` 使用 SASL EXTERNAL 认证，通过 JVM 系统属性配置的客户端证书验证身份。
 
-Since different LDAP server implementations respond differently to explicit shutdown of the TLS channel (some servers require the connection be shut down gracefully, while others do not support it), the TLS `DirContextAuthenticationStrategy` implementations support specifying the shutdown behavior by using the `shutdownTlsGracefully` parameter. If this property is set to `false` (the default), no explicit TLS shutdown happens. If it is `true`, Spring LDAP tries to shut down the TLS channel gracefully before closing the target context.
+各 LDAP 服务器对主动关闭 TLS 通道的处理不同。通过 `shutdownTlsGracefully` 可以指定关闭方式：`false`（默认）表示不显式关闭 TLS；`true` 表示 INFRA LDAP 在关闭目标上下文前尝试先正常关闭 TLS 通道。
 
-NOTE: When working with TLS connections, you need to make sure that the native LDAP Pooling functionality (as specified by using the `native-pooling` attribute) is turned off. This is particularly important if `shutdownTlsGracefully` is set to `false`. However, since the TLS channel negotiation process is quite expensive, you can gain great performance benefits by using the Spring LDAP Pooling Support, described in xref:pooling.adoc[Pooling Support].
+NOTE: 使用 TLS 时，请关闭 Java 原生 LDAP 连接池，即将 `native-pooling` 设为 `false`，尤其是在 `shutdownTlsGracefully` 为 `false` 时。TLS 协商开销较大，可使用 xref:pooling.adoc[INFRA LDAP 连接池]复用连接。
 
-[[spring-ldap-custom-principal-credentials-management]]
-==== Custom Principal and Credentials Management
+[[infra-ldap-custom-principal-credentials-management]]
+==== 自定义主体与凭据管理
 
-While the user name (that is, the user DN) and password used for creating an authenticated `Context` are statically defined by default (the ones defined in the `context-source` element configuration are used throughout the lifetime of the `ContextSource`), there are several cases where this is not the desired behavior. A common scenario is that the principal and credentials of the current user should be used when performing LDAP operations for that user. You can modify the default behavior by supplying a reference to an `AuthenticationSource` implementation to the `context-source` element by using the `authentication-source-ref` element, instead of explicitly specifying the `username` and `password`. The `AuthenticationSource` is queried by the `ContextSource` for principal and credentials each time an authenticated `Context` is to be created.
+默认情况下，`context-source` 上的用户名（用户 DN）和密码在 `ContextSource` 的整个生命周期内固定不变。如果要以当前用户的身份操作 LDAP，请用 `authentication-source-ref` 引用 `AuthenticationSource` 实现，替代显式设置的 `username` 和 `password`。每次创建经认证的 `Context` 时，`ContextSource` 都会向该实现获取主体和凭据。
 
-If you use https://spring.io/spring-security[Spring Security], you can make sure the principal and credentials of the currently logged-in user are used at all times by configuring your `ContextSource` with an instance of the `SpringSecurityAuthenticationSource` shipped with Spring Security. The following example shows how to do so:
+如需使用当前用户的凭据，请实现 `infra.ldap.core.AuthenticationSource`，从应用的认证上下文中获取主体和凭据：
 
 
-.Using the SpringSecurityAuthenticationSource
+.使用自定义 `AuthenticationSource`
 ====
-[source,java,subs="verbatim,quotes"]
+[source,xml,subs="verbatim,quotes"]
 ----
 
 <beans>
 ...
     <ldap:context-source
         url="ldap://localhost:389"
-        authentication-source-ref="springSecurityAuthenticationSource"/>
+        authentication-source-ref="currentUserAuthenticationSource"/>
 
-    <bean id="springSecurityAuthenticationSource"
-        class="org.springframework.security.ldap.authentication.SpringSecurityAuthenticationSource" />
+    <bean id="currentUserAuthenticationSource"
+        class="com.example.CurrentUserAuthenticationSource" />
 ...
 </beans>
 ----
 ====
 
-NOTE: We do not specify any `username` or `password` for. our `context-source` when using an `AuthenticationSource`. These properties are needed only when the default behavior is used.
-
-NOTE: When using the `SpringSecurityAuthenticationSource`, you need to use Spring Security's `LdapAuthenticationProvider` to authenticate the users against LDAP.
+NOTE: 使用 `AuthenticationSource` 时，`context-source` 无需配置 `username` 和 `password`。
 
 [[native-java-ldap-pooling]]
-=== Native Java LDAP Pooling
+=== Java 原生 LDAP 连接池
 
-The internal Java LDAP provider provides some very basic pooling capabilities. You can turn this LDAP connection pooling on or off by using the `pooled` flag on `AbstractContextSource`.  The default value is `false` (since release 1.3) -- that is, the native Java LDAP pooling is turned off. The configuration of LDAP connection pooling is managed by using `System` properties, so you need to handle this manually, outside of the Spring Context configuration. You can find details of the native pooling configuration https://java.sun.com/products/jndi/tutorial/ldap/connect/config.html[here].
+Java 内置 LDAP 提供程序支持基本的连接池。通过 `AbstractContextSource` 的 `pooled` 属性启用，默认为 `false`。使用 JVM 系统属性配置原生连接池；可用属性见 https://java.sun.com/products/jndi/tutorial/ldap/connect/config.html[JNDI 文档]。
 
-NOTE: There are several serious deficiencies in the built-in LDAP connection pooling, which is why Spring LDAP provides a more sophisticated approach to LDAP connection pooling, described in xref:pooling.adoc[Pooling Support]. If you need pooling functionality, this is the recommended approach.
+NOTE: 如果需要连接池，建议使用 xref:pooling.adoc[INFRA LDAP 连接池]，以获得比原生连接池更完整的配置能力。
 
-NOTE: Regardless of the pooling configuration, the `ContextSource#getContext(String principal, String credentials)` method always explicitly does not use native Java LDAP Pooling, in order for reset passwords to take effect as soon as possible.
+NOTE: 无论如何配置连接池，`ContextSource#getContext(String principal, String credentials)` 始终不使用 Java 原生 LDAP 连接池，以便重置后的密码尽快生效。
 
 [[advanced-contextsource-configuration]]
-=== Advanced `ContextSource` Configuration
+=== `ContextSource` 高级配置
 
-This section covers more advanced ways to configure a `ContextSource`.
+本节介绍 `ContextSource` 的其他配置方式。
 
 [[custom-dircontext-environment-properties]]
-==== Custom `DirContext` Environment Properties
+==== 自定义 `DirContext` 环境属性
 
-In some cases, you might want to specify additional environment setup properties, in addition to the ones directly configurable on `context-source`. You should set such properties in a `Map` and reference them in the `base-env-props-ref` attribute.
+若需提供 `context-source` 未直接暴露的环境属性，请将它们放入 `Map`，并通过 `base-env-props-ref` 引用。
 
 [[ldapclient-configuration]]
-== `LdapClient` Configuration
+== 配置 `LdapClient`
 
-`LdapClient` is the new interface for calling an LDAP backend. It improves upon `LdapTemplate` in the following ways:
+`LdapClient` 是访问 LDAP 后端的接口。与 `LdapTemplate` 相比，它提供以下便利：
 
-* Provides built-in `Stream` support
-* Provides a simplified API centered around bind (C), search (R), modify (U), unbind (D), and authenticate.
+* 内置 `Stream` 支持。
+* 围绕绑定（增）、搜索（查）、修改（改）、解绑（删）和认证提供简化的 API。
 
 [NOTE]
-`LdapClient` does not yet support ODM.
-If this is something you need, `LdapTemplate` has this capacity.
-Both `LdapClient` and `LdapTemplate` can coexist quite nicely in the same application, if needed.
+`LdapClient` 暂不支持对象目录映射（ODM）。
+如需 ODM，请使用 `LdapTemplate`。
+两者可以在同一个应用中同时使用。
 
-An `LdapClient` is defined by using the `LdapClient#create` factory method like so:
+使用 `LdapClient#create` 工厂方法创建 `LdapClient`：
 
-.Simplest possible LdapClient declaration
+.最简 `LdapClient` 配置
 ====
 [source,xml]
 ----
-<bean id="ldapClient" class="org.springframework.ldap.core.LdapClient" factory-method="create">
+<bean id="ldapClient" class="infra.ldap.core.LdapClient" factory-method="create">
    <constructor-arg ref="contextSource" />
 </bean>
 ----
 ====
 
-This element references the default `ContextSource`, which is expected to have an ID of `contextSource` (the default for the `context-source` element).
+此示例引用默认的 `ContextSource`，其 ID 为 `contextSource`（即 `context-source` 元素的默认 ID）。
 
-Your `LdapClient` instance can be configured for how to handle certain checked exceptions and what any default `SearchControls` should be used for queries.
+可以配置 `LdapClient` 如何处理特定受检异常，以及查询使用的默认 `SearchControls`。
 
 [[ldaptemplate-configuration]]
-== `LdapTemplate` Configuration
+== 配置 `LdapTemplate`
 
-The `LdapTemplate` is defined by using a `<ldap:ldap-template>` element. The simplest possible `ldap-template` declaration is the element by itself:
+使用 `<ldap:ldap-template>` 元素定义 `LdapTemplate`。最简单的配置只需添加该元素：
 
-.Simplest possible ldap-template declaration
+.最简 `ldap-template` 配置
 ====
 [source,java]
 [subs="verbatim,quotes"]
@@ -224,34 +222,34 @@ The `LdapTemplate` is defined by using a `<ldap:ldap-template>` element. The sim
 ----
 ====
 
-The element by itself creates an `LdapTemplate` instance with the default ID, referencing the default `ContextSource`, which is expected to have an ID of `contextSource` (the default for the `context-source` element).
+该元素使用默认 ID 创建 `LdapTemplate`，并引用 ID 为 `contextSource` 的默认 `ContextSource`。
 
-The following table describes the configurable attributes on `ldap-template`:
+下表列出 `ldap-template` 支持的配置属性：
 
-.LdapTemplate Configuration Attributes
+.`LdapTemplate` 配置属性
 [cols="1,1,4a"]
 |===
-| Attribute | Default | Description
+| 属性 | 默认值 | 说明
 
 | `id`
 | `ldapTemplate`
-|  The ID of the created bean.
+|  所创建 Bean 的 ID。
 
 | `context-source-ref`
 | `contextSource`
-|  The ID of the `ContextSource` instance to use.
+|  使用的 `ContextSource` 实例的 ID。
 
 | `count-limit`
 | `0`
-|  The default count limit for searches. 0 means no limit.
+|  默认搜索条数上限。`0` 表示不限制。
 
 | `time-limit`
 | `0`
-|  The default time limit for searches, in milliseconds. 0 means no limit.
+|  默认搜索超时时间，单位为毫秒。`0` 表示不限制。
 
 | `search-scope`
 | `SUBTREE`
-|  The default search scope for searches. The valid values are:
+|  默认搜索范围。可选值：
 
 * `OBJECT`
 * `ONELEVEL`
@@ -259,29 +257,29 @@ The following table describes the configurable attributes on `ldap-template`:
 
 | `ignore-name-not-found`
 | `false`
-|  Specifies whether a `NameNotFoundException` should be ignored in searches. Setting this attribute to `true` make errors that are caused by an invalid search base be silently swallowed.
+|  搜索时是否忽略 `NameNotFoundException`。设为 `true` 会忽略无效搜索基础路径导致的错误。
 
 | `ignore-partial-result`
 | `false`
-|  Specifies whether `PartialResultException` should be ignored in searches. Some LDAP servers have problems with referrals. These should normally be followed automatically. However, if this does not work, it manifests itself with a `PartialResultException`. Setting this attribute to `true` presents a work-around to this problem.
+|  搜索时是否忽略 `PartialResultException`。某些服务器的 LDAP 转介无法自动跟随，可能引发该异常；设为 `true` 可以绕过这个问题。
 
 | `odm-ref`
 |
-|  The ID of the `ObjectDirectoryMapper` instance to use. The default is a default-configured `DefaultObjectDirectoryMapper`.
+|  所用 `ObjectDirectoryMapper` 实例的 ID。默认使用按默认参数配置的 `DefaultObjectDirectoryMapper`。
 |===
 
 
 [[base-context-configuration]]
-== Obtaining a Reference to the Base LDAP Path
+== 获取 LDAP 基础路径
 
-As described earlier, you can supply a base LDAP path to the `ContextSource`, specifying the root in the LDAP tree to which all operations are relative. This means that you are working only with relative distinguished names throughout your system, which is typically rather handy. There are, however, some cases in which you may need to have access to the base path in order to be able to construct full DNs, relative to the actual root of the LDAP tree. One example would be when working with LDAP groups (for example, the `groupOfNames` object class). In that case, each group member attribute value needs to be the full DN of the referenced member.
+设置 `ContextSource` 的基础路径后，大多数操作只需使用相对 DN。但如果要构造从目录根开始的完整 DN，仍需知道基础路径。例如，`groupOfNames` 对象类的成员属性必须使用被引用成员的完整 DN。
 
-For that reason, Spring LDAP has a mechanism by which any Spring-controlled bean may be supplied with the base path on startup.
-For beans to be notified of the base path, two things need to be in place. First, the bean that wants the base path reference needs to implement the `BaseLdapNameAware` interface.
-Second, you need to define a `BaseLdapPathBeanPostProcessor` in the application context.
-The following example shows how to implement `BaseLdapNameAware`:
+为此，INFRA LDAP 可在启动时向容器中的 Bean 提供基础路径。
+首先，让需要接收基础路径的 Bean 实现 `BaseLdapNameAware` 接口。
+然后在应用上下文中注册 `BaseLdapPathBeanPostProcessor`。
+以下是 `BaseLdapNameAware` 的实现示例：
 
-.Implementing `BaseLdapNameAware`
+.实现 `BaseLdapNameAware`
 ====
 [source,java,subs="verbatim,quotes"]
 ----
@@ -304,9 +302,9 @@ public class PersonService implements PersonService**, BaseLdapNameAware** {
 ----
 ====
 
-The following example shows how to define a `BaseLdapPathBeanPostProcessor`:
+以下示例展示如何定义 `BaseLdapPathBeanPostProcessor`：
 
-.Specifying a BaseLdapPathBeanPostProcessor in your ApplicationContext
+.在应用上下文中注册 `BaseLdapPathBeanPostProcessor`
 ====
 [source,java,subs="verbatim,quotes"]
 ----
@@ -318,10 +316,10 @@ The following example shows how to define a `BaseLdapPathBeanPostProcessor`:
           url="ldap://localhost:389"
           base="dc=261consulting,dc=com" />
    ...
-   **<bean class="org.springframework.ldap.core.support.BaseLdapPathBeanPostProcessor" />**
+   **<bean class="infra.ldap.core.support.BaseLdapPathBeanPostProcessor" />**
 </beans>
 ----
 ====
 
-The default behavior of the `BaseLdapPathBeanPostProcessor` is to use the base path of the single defined `BaseLdapPathSource` (`AbstractContextSource`) in the `ApplicationContext`. If more than one `BaseLdapPathSource` is defined, you need to specify which one to use by setting the `baseLdapPathSourceName` property.
+默认情况下，`BaseLdapPathBeanPostProcessor` 使用 `ApplicationContext` 中唯一的 `BaseLdapPathSource`（例如 `AbstractContextSource`）的基础路径。如果存在多个，请通过 `baseLdapPathSourceName` 指定使用哪个 Bean。
 

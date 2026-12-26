@@ -1,12 +1,12 @@
 [[processing-the-dircontext]]
-= Processing the `DirContext`
+= 处理 `DirContext`
 
-This section covers how to process the `DirContext`, including pre- and post-processing.
+本节介绍如何处理 `DirContext`，包括操作前后的处理。
 
 [[custom-dircontext-pre-and-post-processing]]
-== Custom `DirContext` Pre- and Post-processing
+== 自定义 `DirContext` 前置和后置处理
 
-In some situations, you might like to perform operations on the `DirContext` before and after the search operation. The interface that is used for this is called `DirContextProcessor`. The following listing shows the `DirContextProcessor` interface:
+需要在搜索前后对 `DirContext` 执行操作时，可以实现 `DirContextProcessor`：
 
 ====
 [source,java]
@@ -19,7 +19,7 @@ public interface DirContextProcessor {
 ----
 ====
 
-The `LdapTemplate` class has a search method that takes a `DirContextProcessor`, as follows:
+`LdapTemplate` 提供接受 `DirContextProcessor` 的搜索方法：
 
 ====
 [source,java]
@@ -30,9 +30,9 @@ public void search(SearchExecutor se, NameClassPairCallbackHandler handler,
 ----
 ====
 
-Before the search operation, the `preProcess` method is called on the given `DirContextProcessor` instance. After the search has run and the resulting `NamingEnumeration` has been processed, the `postProcess` method is called. This lets you perform operations on the `DirContext` to be used in the search and to check the `DirContext` when the search has been performed. This can be very useful (for example, when handling request and response controls).
+搜索前调用处理器的 `preProcess`，搜索结束后调用 `postProcess`。
 
-You can also use the following convenience methods when you do not need a custom `SearchExecutor`:
+如果不需要自定义 `SearchExecutor`，可使用以下便捷方法：
 
 ====
 [source,java]
@@ -59,9 +59,9 @@ public void search(String base, String filter,
 ====
 
 [[implementing-a-request-control-dircontextprocessor]]
-== Implementing a Request Control `DirContextProcessor`
+== 实现请求控制项的 `DirContextProcessor`
 
-The LDAPv3 protocol uses "`Controls`" to send and receive additional data to affect the behavior of predefined operations. To simplify the implementation of a request control `DirContextProcessor`, Spring LDAP provides the `AbstractRequestControlDirContextProcessor` base class. This class handles the retrieval of the current request controls from the `LdapContext`, calls a template method for creating a request control, and adds it to the `LdapContext`. All you have to do in the subclass is to implement the template method called `createRequestControl` and the `postProcess` method for performing whatever you need to do after the search. The following listing shows the relevant signatures:
+LDAPv3 使用控制项（Control）发送和接收附加数据，以改变标准操作的行为。INFRA LDAP 提供 `AbstractRequestControlDirContextProcessor` 基类。在搜索前，它读取现有的请求控制项，调用工厂方法创建新的控制项，再将其添加到 `LdapContext`。实现 `createRequestControl` 来构造请求控制项，并实现 `postProcess` 来处理结果：
 
 ====
 [source,java]
@@ -79,9 +79,9 @@ public abstract class AbstractRequestControlDirContextProcessor implements
 ----
 ====
 
-A typical `DirContextProcessor` is similar to the following example:
+典型的 `DirContextProcessor` 实现如下：
 
-.A request control `DirContextProcessor` implementation
+.请求控制项的 `DirContextProcessor` 实现
 ====
 [source,java]
 [subs="verbatim,quotes"]
@@ -115,20 +115,20 @@ public class MyCoolRequestControl extends AbstractRequestControlDirContextProces
 ----
 ====
 
-NOTE: Make sure you use `LdapContextSource` when you use controls. The https://download.oracle.com/javase/1.5.0/docs/api/javax/naming/ldap/Control.html[`Control`] interface is specific for LDAPv3 and requires that `LdapContext` is used instead of `DirContext`. If an `AbstractRequestControlDirContextProcessor` subclass is called with an argument that is not an `LdapContext`, it throws an `IllegalArgumentException`.
+NOTE: 使用控制项时请使用 `LdapContextSource`。LDAP 控制项需要 https://download.oracle.com/javase/1.5.0/docs/api/javax/naming/ldap/LdapContext.html[`LdapContext`]。
 
 [[paged-search-results]]
-== Paged Search Results
+== 搜索结果分页
 
-Some searches may return large numbers of results. When there is no easy way to filter out a smaller amount, it is convenient to have the server return only a certain number of results each time it is called. This is known as "`paged search results`". Each "`page`" of the result could then be displayed, with links to the next and previous page. Without this functionality, the client must either manually limit the search result into pages or retrieve the whole result and then chop it into pages of suitable size. The former would be rather complicated, and the latter would consume unnecessary amounts of memory.
+如果搜索可能返回大量结果，且无法通过过滤器进一步缩小范围，可以逐页读取结果。
 
-Some LDAP servers support `PagedResultsControl`, which requests that the results of a search operation are returned by the LDAP server in pages of a specified size. The user controls the rate at which the pages are returned, by controlling the rate at which the searches are called. However, you must keep track of a cookie between the calls. The server uses this cookie to keep track of where it left off the previous time it was called with a paged results request.
+部分 LDAP 服务器支持 `PagedResultsControl`，可请求服务器分批返回搜索结果。
 
-Spring LDAP provides support for paged results by using the concept for pre- and post-processing of an `LdapContext`, as discussed in the previous sections. It does so by using the `PagedResultsControlExchangeDirContextProcessor` class. The `PagedResultsControlExchangeDirContextProcessor` class creates a `PagedResultsControl` with the requested page size and adds it to the `LdapContext`. After the search, it gets the `PagedResultsResponseControl` and retrieves the paged results cookie, which is needed to keep the context between consecutive paged results requests.
+INFRA LDAP 通过 `PagedResultsControlExchangeDirContextProcessor` 在 `LdapContext` 操作前后处理分页控制项。处理器创建具有指定页大小的 `PagedResultsControl`，将它添加到 `LdapContext`，并在搜索后读取响应中的分页 Cookie，以供下一页使用。
 
-The following example shows how the to use the paged search results functionality:
+以下示例展示了如何执行分页搜索：
 
-.Paged results using `PagedResultsControlDirContextProcessor`
+.使用 `PagedResultsControlDirContextProcessor` 分页
 ====
 [source,java]
 [subs="verbatim,quotes"]
@@ -164,5 +164,5 @@ public List<String> getAllPersonNames() {
 ----
 ====
 
-NOTE: For a paged results cookie to continue being valid, you must use the same underlying connection for each paged results call. You can do so by using the `SingleContextSource`, as demonstrated in the preceding example or by using a `ContextSourceTransactionManager` and `TransactionAwareContextSourceProxy`.
+NOTE: 分页 Cookie 绑定到底层连接。同一分页搜索的每一页都必须使用同一个连接。
 

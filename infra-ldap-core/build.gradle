@@ -1,0 +1,56 @@
+plugins {
+  id 'infra.convention.module'
+  id 'ldap-nullability'
+}
+
+dependencies {
+  management platform(project(":infra-ldap-dependencies"))
+
+  api "cn.infra-tech:infra-core"
+  api "cn.infra-tech:infra-beans"
+  api "cn.infra-tech:infra-context"
+  api "cn.infra-tech:infra-tx"
+  api "io.micrometer:micrometer-core"
+
+  implementation "org.slf4j:slf4j-api"
+
+  testImplementation files(rootProject.file('lib/ldapbp.jar'))
+
+  optional "cn.infra-tech:infra-context"
+  optional "cn.infra-tech:infra-jdbc"
+  optional "com.querydsl:querydsl-core"
+  optional "com.querydsl:querydsl-apt"
+  optional "commons-pool:commons-pool"
+  optional "org.apache.commons:commons-pool2"
+
+  testImplementation("io.micrometer:micrometer-test") {
+    exclude group: 'org.mockito'
+    exclude group: 'org.assertj'
+  }
+  testImplementation platform('org.junit:junit-bom')
+  testImplementation "org.junit.jupiter:junit-jupiter-api"
+  testImplementation "org.junit.jupiter:junit-jupiter-engine"
+  testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+  testImplementation "commons-lang:commons-lang"
+  testImplementation "gsbase:gsbase"
+  testImplementation "org.mockito:mockito-core"
+  testImplementation "org.mockito:mockito-junit-jupiter:5.23.0"
+  testImplementation "cn.infra-tech:infra-test"
+  testImplementation "org.assertj:assertj-core"
+  testImplementation "com.unboundid:unboundid-ldapsdk"
+
+  testRuntimeOnly("ch.qos.logback:logback-classic")
+}
+
+compileTestJava {
+  doFirst {
+    options.compilerArgs = [
+        '--add-exports', 'java.naming/com.sun.jndi.ldap=ALL-UNNAMED'
+    ]
+  }
+}
+
+test {
+  jvmArgs '--add-exports', 'java.naming/com.sun.jndi.ldap=ALL-UNNAMED'
+  useJUnitPlatform()
+}

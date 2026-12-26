@@ -7,7 +7,7 @@
     <import resource="classpath:/conf/commonContextSourceConfig.xml"/>
 
     <bean id="ldapClient"
-          class="org.springframework.ldap.core.LdapClient" factory-method="create">
+          class="infra.ldap.core.LdapClient" factory-method="create">
         <constructor-arg ref="contextSource" />
     </bean>
 </beans>

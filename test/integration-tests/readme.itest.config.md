@@ -1,12 +1,11 @@
-## Spring LDAP Integration Test Configuration
+## INFRA LDAP 集成测试配置
 
-By default, the Spring LDAP integration tests run against an in-process ApacheDS instance.
-To configure the tests to run against an external LDAP server, use the following system properties:
+默认情况下，INFRA LDAP 集成测试使用进程内的 ApacheDS 实例。
+如需连接外部 LDAP 服务器，请设置以下 JVM 系统属性：
 
-* `-Dspring.profiles.active=no-apacheds` (required to run against external LDAP server)
-* `-Durl=<ldap server url>` (defaults to ldap://127.0.0.1:389)
-* `-DuserDn=<ldap user dn>`
-* `-Dpassword=<ldap password>`
-* `-Dbase=<LDAP base DN>` - note that the base node MUST exist and that it will be completely cleared by the tests.
-* `-Dadtest` - A number of integration tests uses specific LDAP functionality which is not supported or very hard
-  to configure for Active Directory. Use this flag to disable these tests.
+* `-Dinfra.profiles.active=no-apacheds`：使用外部 LDAP 服务器时必填。
+* `-Durl=<LDAP 服务器地址>`：默认 `ldap://127.0.0.1:389`。
+* `-DuserDn=<LDAP 用户 DN>`
+* `-Dpassword=<LDAP 密码>`
+* `-Dbase=<LDAP 基础 DN>`：基础节点必须存在，测试会清空该节点下的数据。
+* `-Dadtest`：跳过依赖 Active Directory 不支持或难以配置的 LDAP 功能的测试。

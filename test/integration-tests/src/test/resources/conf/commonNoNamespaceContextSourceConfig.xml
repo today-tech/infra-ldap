@@ -3,7 +3,7 @@
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd">
 
-    <bean id="contextSource" class="org.springframework.ldap.core.support.LdapContextSource">
+    <bean id="contextSource" class="infra.ldap.core.support.LdapContextSource">
         <property name="base" value="${base}" />
         <property name="url" value="${url}" />
         <property name="userDn" value="${userDn}" />
@@ -11,7 +11,7 @@
     </bean>
 
     <beans profile="default">
-        <bean id="embeddedLdapServer" class="org.springframework.ldap.test.EmbeddedLdapServerFactoryBean">
+        <bean id="embeddedLdapServer" class="infra.ldap.test.EmbeddedLdapServerFactoryBean">
             <property name="partitionName" value="example"/>
             <property name="partitionSuffix" value="${base}" />
             <property name="port" value="1888" />

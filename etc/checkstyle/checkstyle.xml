@@ -12,9 +12,9 @@
 		<property name="fileExtensions" value="java" />
 	</module>
 	<module name="io.spring.javaformat.checkstyle.SpringChecks">
-		<property name="excludes" value="io.spring.javaformat.checkstyle.check.SpringHeaderCheck" />
-		<property name="excludes" value="com.puppycrawl.tools.checkstyle.checks.javadoc.JavadocPackageCheck" />
-		<property name="avoidStaticImportExcludes" value="org.springframework.core.annotation.MergedAnnotations.SearchStrategy.*" />
+		<!-- 项目使用独立版权头，保留各模块现有的缩进和导入分组。 -->
+		<property name="excludes" value="io.spring.javaformat.checkstyle.check.SpringHeaderCheck,com.puppycrawl.tools.checkstyle.checks.javadoc.JavadocPackageCheck,io.spring.javaformat.checkstyle.check.SpringLeadingWhitespaceCheck,io.spring.javaformat.checkstyle.check.SpringImportOrderCheck" />
+		<property name="avoidStaticImportExcludes" value="infra.core.annotation.MergedAnnotations.SearchStrategy.*" />
 	</module>
 	<module name="com.puppycrawl.tools.checkstyle.TreeWalker">
  		<module name="com.puppycrawl.tools.checkstyle.checks.regexp.RegexpSinglelineJavaCheck">

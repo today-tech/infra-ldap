@@ -1,24 +1,24 @@
-apply plugin: 'io.spring.convention.spring-test'
+apply plugin: 'infra.convention.test'
 
 dependencies {
-    management platform(project(":spring-ldap-dependencies"))
-    implementation project(":spring-ldap-core")
-    implementation project(":spring-ldap-test")
-    implementation "commons-lang:commons-lang"
-    implementation "commons-logging:commons-logging"
-    implementation "commons-codec:commons-codec"
+  management platform(project(":infra-ldap-dependencies"))
+  implementation project(":infra-ldap-core")
+  implementation project(":infra-ldap-test")
+  implementation "commons-lang:commons-lang"
+  implementation "commons-logging:commons-logging"
+  implementation "commons-codec:commons-codec"
 
-    provided "org.springframework:spring-jdbc"
+  provided "cn.infra-tech:infra-jdbc"
 
-    testImplementation "org.springframework:spring-aop"
-    testImplementation "org.springframework:spring-test"
-    testImplementation "gsbase:gsbase"
-    testImplementation "com.sun:ldapbp:1.0"
-    testImplementation "org.slf4j:slf4j-log4j12"
-    testImplementation "org.assertj:assertj-core"
-    testImplementation "org.junit.jupiter:junit-jupiter-engine"
+  testImplementation "cn.infra-tech:infra-aop"
+  testImplementation "cn.infra-tech:infra-test"
+  testImplementation "gsbase:gsbase"
+  testImplementation files(rootProject.file('lib/ldapbp.jar'))
+  testImplementation "org.slf4j:slf4j-log4j12"
+  testImplementation "org.assertj:assertj-core"
+  testImplementation "org.junit.jupiter:junit-jupiter-engine"
 
-    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+  testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 
 }
 

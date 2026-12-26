@@ -6,8 +6,8 @@
     <import resource="classpath:/conf/commonTestContext.xml"/>
 
 	<bean id="dummyBaseContextAware"
-		class="org.springframework.ldap.itest.core.support.DummyBaseLdapPathAware" />
+		class="infra.ldap.itest.core.support.DummyBaseLdapPathAware" />
 
 	<bean
-		class="org.springframework.ldap.core.support.BaseLdapPathBeanPostProcessor" />
+		class="infra.ldap.core.support.BaseLdapPathBeanPostProcessor" />
 </beans>

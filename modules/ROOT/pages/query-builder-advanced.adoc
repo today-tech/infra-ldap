@@ -1,30 +1,30 @@
 [[query-builder-advanced]]
-= Advanced LDAP Queries
+= 高级 LDAP 查询
 
-This section covers various how to use LDAP queries with Spring LDAP.
+本节介绍如何使用 INFRA LDAP 构造高级查询。
 
 [[ldap-query-builder-parameters]]
-== LDAP Query Builder Parameters
+== LDAP 查询构建器参数
 
-The `LdapQueryBuilder` and its associated classes are intended to support all of the parameters that can be supplied to an LDAP search.
-The following parameters are supported:
+`LdapQueryBuilder` 及其相关类型可用于设置 LDAP 搜索参数。
+支持以下参数：
 
-* `base`: Specifies the root DN in the LDAP tree where the search should start.
-* `searchScope`: Specifies how deep into the LDAP tree the search should traverse.
-* `attributes`: Specifies the attributes to return from the search. The default is all.
-* `countLimit`: Specifies the maximum number of entries to return from the search.
-* `timeLimit`: Specifies the maximum time that the search may take.
-* Search filter: The conditions that the entries we are looking for must meet.
+* `base`：搜索在 LDAP 树中的起始 DN。
+* `searchScope`：搜索在 LDAP 树中的范围。
+* `attributes`：需要返回的属性，默认返回所有普通属性。
+* `countLimit`：最多返回的条目数。
+* `timeLimit`：搜索允许的最长时间。
+* 搜索过滤器：指定条目必须满足的条件。
 
-An `LdapQueryBuilder` is created with a call to the `query` method of `LdapQueryBuilder`. It is intended as a fluent builder API, where the base parameters are defined first, followed by the filter specification calls. Once filter conditions have been started to be defined with a call to the `where` method of `LdapQueryBuilder`, later attempts to call (for example) `base` are rejected. The base search parameters are optional, but at least one filter specification call is required.
-The following query searches for all entries with an object class of `Person`:
+调用 `LdapQueryBuilder.query()` 创建构建器。先通过流式 API 设置基础参数，再指定过滤器。调用 `where` 开始构造过滤条件后，不能再设置 `base` 等基础参数。基础参数可选，但至少要指定一个过滤条件。
+以下查询搜索 `objectClass` 为 `Person` 的所有条目：
 
-.Search for all entries with object class `Person`
+.搜索所有 `objectClass` 为 `Person` 的条目
 ====
 [source,java]
 [subs="verbatim,quotes"]
 ----
-import static org.springframework.ldap.query.LdapQueryBuilder.query;
+import static infra.ldap.query.LdapQueryBuilder.query;
 ...
 
 List<Person> persons = ldapClient.search()
@@ -34,14 +34,14 @@ List<Person> persons = ldapClient.search()
 ----
 ====
 
-The following query searches for all entries with an object class of `person` and a `cn` (common name) of `John Doe`:
+下例搜索 `objectClass` 为 `person` 且通用名称（`cn`）为 `John Doe` 的条目：
 
-.Search for all entries with object class `person` and `cn=John Doe`
+.按 `objectClass` 和 `cn=John Doe` 搜索
 ====
 [source,java]
 [subs="verbatim,quotes"]
 ----
-import static org.springframework.ldap.query.LdapQueryBuilder.query;
+import static infra.ldap.query.LdapQueryBuilder.query;
 ...
 
 List<Person> persons = ldapClient.search()
@@ -50,14 +50,14 @@ List<Person> persons = ldapClient.search()
 ----
 ====
 
-The following query searches for all entries with an object class of `person` and starting at a `dc` (domain component) of `dc=261consulting,dc=com`:
+下例从 `dc=261consulting,dc=com` 开始搜索 `objectClass` 为 `person` 的条目：
 
-.Search for all entries with object class `person` starting at `dc=261consulting,dc=com`
+.从指定 DN 开始搜索 `person` 条目
 ====
 [source,java]
 [subs="verbatim,quotes"]
 ----
-import static org.springframework.ldap.query.LdapQueryBuilder.query;
+import static infra.ldap.query.LdapQueryBuilder.query;
 ...
 
 List<Person> persons = ldapClient.search()
@@ -66,15 +66,15 @@ List<Person> persons = ldapClient.search()
 ----
 ====
 
-The following query returns the `cn` (common name) attribute for all entries with an object class of `person` and starting at a `dc` (domain component) of `dc=261consulting,dc=com`:
+下例从 `dc=261consulting,dc=com` 开始搜索 `person` 条目，并只返回 `cn` 属性：
 
 
-.Search for all entries with class `Person` starting at `dc=261consulting,dc=com`, returning only the `cn` attribute
+.从指定 DN 开始搜索，并只返回 `cn`
 ====
 [source,java]
 [subs="verbatim,quotes"]
 ----
-import static org.springframework.ldap.query.LdapQueryBuilder.query;
+import static infra.ldap.query.LdapQueryBuilder.query;
 ...
 
 Stream<Person> persons = ldapClient.search()
@@ -86,13 +86,13 @@ Stream<Person> persons = ldapClient.search()
 ----
 ====
 
-The following query uses `or` to search for multiple spellings of a common name (`cn`):
+可用 `or` 搜索通用名称（`cn`）的多种写法：
 
-.Search with `or` criteria
+.使用 `or` 条件搜索
 ====
 [source,java,subs="verbatim,quotes"]
 ----
-import static org.springframework.ldap.query.LdapQueryBuilder.query;
+import static infra.ldap.query.LdapQueryBuilder.query;
 ...
 Stream<Person> persons = ldapClient.search()
       .query(query().where("objectclass").is("person"),
@@ -102,29 +102,29 @@ Stream<Person> persons = ldapClient.search()
 ====
 
 [[filter-criteria]]
-== Filter Criteria
+== 过滤条件
 
-The earlier examples demonstrate simple equals conditions in LDAP filters. The LDAP query builder has support for the following criteria types:
+前面的例子使用等于条件。查询构建器支持：
 
-* `is`: Specifies an equals (=) condition.
-* `gte`: Specifies a greater-than-or-equals (>=) condition.
-* `lte`: Specifies a less-than-or-equals (<=) condition.
-* `like`: Specifies a "`like`" condition where wildcards can be included in the query -- for example, `where("cn").like("J*hn Doe")` results in the following filter: `(cn=J*hn Doe)`.
-* `whitespaceWildcardsLike`: Specifies a condition where all whitespace is replaced with wildcards -- for example, `where("cn").whitespaceWildcardsLike("John Doe")` results in the following filter: `(cn=*John*Doe*)`.
-* `isPresent`: Specifies a condition that checks for the presence of an attribute -- for example, `where("cn").isPresent()` results in the following filter: `(cn=*)`.
-* `not`: Specifies that the current condition should be negated -- for example, `where("sn").not().is("Doe)` results in the following filter: `(!(sn=Doe))`
+* `is`：等于（=）。
+* `gte`：大于等于（>=）。
+* `lte`：小于等于（<=）。
+* `like`：允许使用通配符，例如 `where("cn").like("J*hn Doe")` 生成 `(cn=J*hn Doe)`。
+* `whitespaceWildcardsLike`：用通配符匹配空白分隔的各部分，例如 `where("cn").whitespaceWildcardsLike("John Doe")` 生成 `(cn=*John*Doe*)`。
+* `isPresent`：检查属性是否存在，例如 `where("cn").isPresent()` 生成 `(cn=*)`。
+* `not`：对当前条件取反，例如 `where("sn").not().is("Doe")` 生成 `(!(sn=Doe))`。
 
 [[hardcoded-filters]]
-== Hardcoded Filters
+== 直接指定过滤器
 
-There may be occasions when you want to specify a hardcoded filter as input to an `LdapQuery`. `LdapQueryBuilder` has two methods for this purpose:
+可以通过 `LdapQueryBuilder` 的以下重载直接指定查询过滤器：
 
-* `filter(String hardcodedFilter)`: Uses the specified string as a filter. Note that the specified input string is not touched in any way, meaning that this method is not particularly well suited if you are building filters from user input.
+* `filter(String hardcodedFilter)`：按原样使用字符串，不做转义，不适合拼接用户输入。
 
-* `filter(String filterFormat, String... params)`: Uses the specified string as input to `MessageFormat`, properly encoding the parameters and inserting them at the specified places in the filter string.
+* `filter(String filterFormat, String... params)`：使用 `MessageFormat` 将经过编码的参数填入过滤器模板。
 
-* `filter(Filter filter)`: Uses the specified filter.
+* `filter(Filter filter)`：使用指定的 `Filter` 实例。
 
-You cannot mix the hardcoded filter methods with the `where` approach described earlier. It is either one or the other. If you specify a filter by using `filter()`, you get an exception if you try to call `where` afterwards.
+`filter()` 和前面的 `where` 用法不能混用。调用 `filter()` 后再调用 `where` 会抛出异常。
 
 

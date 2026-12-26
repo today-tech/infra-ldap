@@ -12,12 +12,12 @@
     </ldap:transaction-manager>
 
     <tx:annotation-driven transaction-manager="txManager"/>
-    <bean class="org.springframework.ldap.itest.ldap321.RoleRepo"/>
+    <bean class="infra.ldap.itest.ldap321.RoleRepo"/>
 
     <ldap:context-source password="secret" url="ldap://localhost:9321" username="uid=admin,ou=system" />
 
     <beans profile="default">
-        <bean id="embeddedLdapServer" class="org.springframework.ldap.test.EmbeddedLdapServerFactoryBean">
+        <bean id="embeddedLdapServer" class="infra.ldap.test.EmbeddedLdapServerFactoryBean">
             <property name="partitionName" value="example"/>
             <property name="partitionSuffix" value="dc=261consulting,dc=com" />
             <property name="port" value="9321" />

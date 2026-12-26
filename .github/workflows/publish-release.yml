@@ -1,21 +1,55 @@
-name: Publish Release
-
+name: Publish INFRA LDAP
 on:
-  workflow_dispatch: # Manual trigger
+  workflow_dispatch:
     inputs:
       version:
-        description: "The release to publish"
+        description: '要发布的版本，必须与 gradle.properties 一致'
         required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ inputs.version }}
 
 jobs:
-  perform-release:
-    name: Perform Release
-    uses: spring-io/spring-security-release-tools/.github/workflows/perform-release.yml@b92832ecbc7cbe969201e6beafbde0ee400cf095 # v1.0.15
-    with:
-      should-perform-release: true
-      project-version: ${{ inputs.version }}
-      milestone-repo-url: https://repo1.maven.org/maven2
-      release-repo-url: https://repo1.maven.org/maven2
-      artifact-path: org/springframework/ldap/spring-ldap-core
-      slack-announcing-id: spring-ldap-announcing
-    secrets: inherit
+  verify:
+    if: github.repository == 'today-tech/infra-ldap' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/continuous-integration-workflow.yml
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: maven-central
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-java-gradle
+      - name: Validate version and dependencies
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ -z "$VERSION" || "$VERSION" != "$(sed -n 's/^version=//p' gradle.properties)" ]]; then
+            echo '版本必须与 gradle.properties 一致。' >&2
+            exit 1
+          fi
+          if [[ "$VERSION" != *-SNAPSHOT ]] && grep -q '^infraVersion=.*-SNAPSHOT$' buildSrc/gradle.properties; then
+            echo '正式版需要使用已发布的 TODAY Infrastructure 版本。' >&2
+            exit 1
+          fi
+      - name: Publish to Maven Central
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.SNAPSHOTS_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.SNAPSHOTS_TOKEN }}
+          ORG_GRADLE_PROJECT_signingKey: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          SIGNING_KEY_ID: ${{ secrets.SIGNID }}
+          ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.SIGNPWD }}
+        run: |
+          : "${ORG_GRADLE_PROJECT_mavenCentralUsername:?缺少 Maven Central 用户名}"
+          : "${ORG_GRADLE_PROJECT_mavenCentralPassword:?缺少 Maven Central 令牌}"
+          : "${ORG_GRADLE_PROJECT_signingKey:?缺少签名密钥}"
+          if [[ -n "$SIGNING_KEY_ID" ]]; then
+            export ORG_GRADLE_PROJECT_signingKeyId="$SIGNING_KEY_ID"
+          fi
+          ./gradlew --no-daemon --no-parallel publishToMavenCentral

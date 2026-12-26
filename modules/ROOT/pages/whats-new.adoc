@@ -1,12 +1,12 @@
 [[whats-new]]
-= What's New in Spring LDAP 4.1
+= INFRA LDAP 更新说明
 
 [[whats-new-breaking-changes]]
-== Breaking Changes
+== 依赖坐标
 
-* https://github.com/spring-projects/spring-ldap/issues/1285[gh-1285] - `spring-data-commons` is no longer an optional dependency of `spring-ldap-core`; applications that relied on `spring-ldap-core` to transmit it transitively must now declare it explicitly.
+INFRA LDAP 基于 TODAY Infrastructure。添加 `cn.infra-tech:infra-ldap-core` 依赖的方法请参阅 xref:getting-infra-ldap.adoc[]。
 
-== Core
+== 核心功能
 
-* https://github.com/spring-projects/spring-ldap/issues/1404[gh-1404] - Added `map()`, `single()`, `optional()`, `list()`, and `stream()` methods to `LdapClient` search support
+* https://github.com/spring-projects/spring-ldap/issues/1404[gh-1404]：`LdapClient` 的搜索 API 增加了 `map()`、`single()`、`optional()`、`list()` 和 `stream()` 方法。
 

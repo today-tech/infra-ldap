@@ -15,17 +15,18 @@
  */
 package sample
 
-import org.springframework.core.Ordered
-import spock.lang.Specification
+import infra.core.Ordered
+import org.junit.jupiter.api.Test
 
-class TheTest extends Specification {
-	def "has Ordered"() {
-		expect: 'Loads Ordered fine'
+class TheTest {
+	@Test
+	void usesOrdered() {
 		Ordered ordered = new Ordered() {
 			@Override
 			int getOrder() {
 				return 0
 			}
 		}
+		assert ordered.order == 0
 	}
 }

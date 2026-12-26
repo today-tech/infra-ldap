@@ -1,3 +1,5 @@
+// Modifications Copyright 2026 - present the TODAY authors.
+
 package lock;
 
 import org.gradle.api.Plugin;

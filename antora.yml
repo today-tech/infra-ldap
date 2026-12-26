@@ -1,6 +1,6 @@
-name: ldap
+name: infra-ldap
 version: true
-title: Spring LDAP
+title: INFRA LDAP
 nav:
   - modules/ROOT/nav.adoc
 ext:

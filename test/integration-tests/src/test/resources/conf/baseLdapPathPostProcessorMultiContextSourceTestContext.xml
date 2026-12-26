@@ -6,33 +6,33 @@
     <import resource="classpath:/conf/commonTestContext.xml"/>
 
 	<bean id="contextSource"
-		class="org.springframework.ldap.core.support.LdapContextSource">
+		class="infra.ldap.core.support.LdapContextSource">
 		<property name="urls" value="${url}" />
 		<property name="userDn" value="${userDn}" />
 		<property name="password" value="${password}" />
 		<property name="base" value="dc=261consulting,dc=com" />
 		<property name="dirObjectFactory"
-			value="org.springframework.ldap.core.support.DefaultDirObjectFactory" />
+			value="infra.ldap.core.support.DefaultDirObjectFactory" />
 	</bean>
 
 	<bean id="contextSource2"
-		class="org.springframework.ldap.core.support.LdapContextSource">
+		class="infra.ldap.core.support.LdapContextSource">
 		<property name="urls" value="${url}" />
 		<property name="userDn" value="${userDn}" />
 		<property name="password" value="${password}" />
 		<property name="base" value="dc=261consulting,dc=com" />
 		<property name="dirObjectFactory"
-			value="org.springframework.ldap.core.support.DefaultDirObjectFactory" />
+			value="infra.ldap.core.support.DefaultDirObjectFactory" />
 	</bean>
 
 	<bean id="ldapTemplate"
-		class="org.springframework.ldap.core.LdapTemplate">
+		class="infra.ldap.core.LdapTemplate">
 		<constructor-arg ref="contextSource" />
 	</bean>
 
 	<bean id="dummyBaseContextAware"
-		class="org.springframework.ldap.itest.core.support.DummyBaseLdapPathAware" />
+		class="infra.ldap.itest.core.support.DummyBaseLdapPathAware" />
 
 	<bean
-		class="org.springframework.ldap.core.support.BaseLdapPathBeanPostProcessor" />
+		class="infra.ldap.core.support.BaseLdapPathBeanPostProcessor" />
 </beans>

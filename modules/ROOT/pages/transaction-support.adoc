@@ -1,27 +1,20 @@
 [[transaction-support]]
-= Transaction Support
+= 事务支持
 
-Programmers used to working with relational databases coming to the LDAP world often express surprise at the fact that there is no notion of transactions.
-It is not specified in the protocol, and no LDAP servers support it.
-Recognizing that this may be a major problem, Spring LDAP provides support for client-side, compensating transactions on LDAP resources.
+LDAP 的常规操作不像关系数据库那样提供通用的事务接口。INFRA LDAP 在客户端提供补偿事务支持。
 
-LDAP transaction support is provided by `ContextSourceTransactionManager`, a `PlatformTransactionManager` implementation that manages Spring transaction support for LDAP operations. Along with its collaborators, it keeps track of the LDAP operations performed in a transaction, making a record of the state before each operation and taking steps to restore the initial state should the transaction need to be rolled back.
+`ContextSourceTransactionManager` 实现了 TODAY Infrastructure 的 `PlatformTransactionManager`。它跟踪 LDAP 操作，在每次修改前保存状态，以便回滚时恢复原状。
 
-In addition to the actual transaction management, Spring LDAP transaction support also makes sure that the same `DirContext` instance is used throughout the same transaction. That is, the `DirContext` is not actually closed until the transaction is finished, allowing for more efficient resources usage.
+同一事务会复用同一个 `DirContext`，直到事务完成才关闭，以减少资源开销。
 
-IMPORTANT: While the approach used by Spring LDAP to provide transaction support is sufficient for many cases, it is by no means "`real`" transactions in the traditional sense.
-The server is completely unaware of the transactions, so (for example), if the connection is broken, there is no way to roll back the transaction.
-While this should be carefully considered, it should also be noted that the alternative is to operate without any transaction support whatsoever. Spring LDAP's transaction support is pretty much as good as it gets.
+IMPORTANT: 客户端补偿不等同于服务器端事务。服务器不知道这些事务；如果连接中断，客户端可能无法执行回滚。
 
-NOTE: The client-side transaction support adds some overhead in addition to the work required by the original operations.
-While this overhead should not be something to worry about in most cases,
-if your application does not perform several LDAP operations within the same transaction (for example, `modifyAttributes` followed by `rebind`),
-or if transaction synchronization with a JDBC data source is not required (see xref:transaction-support.adoc#spring-ldap-jdbc-transaction-integration[JDBC Transaction Integration]), you gain little by using the LDAP transaction support.
+NOTE: 补偿事务会增加额外操作。如果应用不会在一次事务里执行多个 LDAP 操作（例如先 `modifyAttributes` 再 `rebind`），也不需要与 JDBC 数据源同步，通常没有必要使用它。旧版 JDBC 集成见 xref:transaction-support.adoc#infra-ldap-jdbc-transaction-integration[JDBC 事务集成]。
 
 [[configuration]]
-== Configuration
+== 配置
 
-Configuring Spring LDAP transactions should look very familiar if you are used to configuring Spring transactions. You can annotate your transacted classes with `@Transactional`, create a `TransactionManager` instance, and include a `<tx:annotation-driven>` element in your bean configuration. The following example shows how to do so:
+使用 TODAY Infrastructure 配置 INFRA LDAP 事务时，给事务类加上 `@Transactional`，创建 `TransactionManager`，并在 Bean 配置加入 `<tx:annotation-driven>`：
 
 ====
 [source,xml]
@@ -54,73 +47,72 @@ Configuring Spring LDAP transactions should look very familiar if you are used t
 ----
 ====
 
-NOTE: While this setup works fine for most simple use cases, some more complex scenarios require additional configuration.
-Specifically, if you need to create or delete subtrees within transactions, you need to use an alternative `TempEntryRenamingStrategy`, as described in xref:transaction-support.adoc#renaming-strategies[Renaming Strategies].
+NOTE: 此配置适用于大多数简单场景。若要在事务中创建或删除子树，请按 xref:transaction-support.adoc#renaming-strategies[重命名策略]配置其他 `TempEntryRenamingStrategy`。
 
-In a real-world situation, you would probably apply the transactions on the service-object level rather than the repository level. The preceding example demonstrates the general idea.
+示例在数据访问层演示事务；实际应用通常在服务层定义事务边界。
 
-[[spring-ldap-jdbc-transaction-integration]]
-== JDBC Transaction Integration
+[[infra-ldap-jdbc-transaction-integration]]
+== JDBC 事务集成
 
-This support was removed in Spring LDAP 4.0.
+这项旧支持已在上游 Spring LDAP 4.0 中移除。
 
 [[ldap-compensating-transactions-explained]]
-== LDAP Compensating Transactions Explained
+== LDAP 补偿事务的工作方式
 
-Spring LDAP manages compensating transactions by making a record of the state in the LDAP tree before each modifying operation (`bind`, `unbind`, `rebind`,  `modifyAttributes`, and `rename`).
-This lets the system perform compensating operations should the transaction need to be rolled back.
+INFRA LDAP 在 `bind`、`unbind`、`rebind`、`modifyAttributes` 和 `rename` 等修改操作前记录目录状态。
+需要回滚时，系统据此执行补偿操作。
 
-In many cases, the compensating operation is pretty straightforward. For example, the compensating rollback operation for a  `bind` operation is to unbind the entry.
-Other operations, however, require a different, more complicated approach because of some particular characteristics of LDAP databases.
-Specifically, it is not always possible to get the values of all `Attributes` of an entry, making the aforementioned strategy insufficient for (for example) an `unbind` operation.
+有些补偿很简单：例如回滚 `bind` 只需解绑刚创建的条目。
+另一些操作必须采用更复杂的方式，因为不一定能读取条目的全部 `Attributes`。
+因此，不能仅通过重新绑定已读取的属性可靠地回滚 `unbind`。
 
-This is why each modifying operation performed within a Spring LDAP managed transaction is internally split up into four distinct operations: a recording operation,
-a preparation operation, a commit operation, and a rollback operation. The following table describes each LDAP operation:
+INFRA LDAP 将事务中的每个修改操作分为记录、准备、提交和回滚四个阶段。
+下表说明各操作对应的处理：
 
 |===
-| LDAP Operation | Recording | Preparation | Commit | Rollback
+| LDAP 操作 | 记录 | 准备 | 提交 | 回滚
 
 | `bind`
-| Make a record of the DN of the entry to bind.
-| Bind the entry.
-| No operation.
-| Unbind the entry by using the recorded DN.
+| 记录要绑定的条目 DN。
+| 绑定条目。
+| 无操作。
+| 按记录的 DN 解绑条目。
 
 | `rename`
-| Make a record of the original and target DN.
-| Rename the entry.
-| No operation.
-| Rename the entry back to its original DN.
+| 记录原始 DN 和目标 DN。
+| 重命名条目。
+| 无操作。
+| 将条目恢复到原始 DN。
 
 | `unbind`
-| Make a record of the original DN and calculate a temporary DN.
-| Rename the entry to the temporary location.
-| Unbind the temporary entry.
-| Rename the entry from the temporary location back to its original DN.
+| 记录原始 DN，并计算临时 DN。
+| 将条目移动到临时位置。
+| 解绑临时条目。
+| 将临时条目移回原始 DN。
 
 | `rebind`
-| Make a record of the original DN and the new `Attributes` and calculate a temporary DN.
-| Rename the entry to a temporary location.
-| Bind the new `Attributes` at the original DN and unbind the original entry from its temporary location.
-| Rename the entry from the temporary location back to its original DN.
+| 记录原始 DN 和新的 `Attributes`，并计算临时 DN。
+| 将原条目移动到临时位置。
+| 在原始 DN 绑定新的 `Attributes`，并解绑临时位置的原条目。
+| 将临时条目移回原始 DN。
 
 | `modifyAttributes`
-| Make a record of the DN of the entry to modify and calculate compensating `ModificationItem` instances for the modifications to be done.
-| Perform the `modifyAttributes` operation.
-| No operation.
-| Perform a `modifyAttributes` operation by using the calculated compensating `ModificationItem` instances.
+| 记录待修改条目的 DN，并计算用于补偿的 `ModificationItem`。
+| 执行 `modifyAttributes`。
+| 无操作。
+| 使用补偿 `ModificationItem` 执行 `modifyAttributes`。
 |===
 
-A more detailed description of the internal workings of the Spring LDAP transaction support is available in the https://docs.spring.io/spring-ldap/docs/current/apidocs/[Javadoc].
+更多实现细节见 xref:attachment$api/java/index.html[Javadoc]。
 
 [[renaming-strategies]]
-=== Renaming Strategies
+=== 重命名策略
 
-As described in the table in the preceding section, the transaction management of some operations requires the original entry affected by the operation to be temporarily renamed before the actual modification can be made in the commit. The manner in which the temporary DN of the entry is calculated is managed by a `TempEntryRenamingStrategy` that is specified in a child element of the `<ldap:transaction-manager >` declaration in the configuration. Spring LDAP includes two implementations:
+某些操作需要在提交前暂时重命名原条目。临时 DN 由 `TempEntryRenamingStrategy` 计算，可在 `<ldap:transaction-manager>` 的子元素中配置。INFRA LDAP 提供以下两种策略：
 
-* `DefaultTempEntryRenamingStrategy` (the default): Specified by using an `<ldap:default-renaming-strategy />` element. Adds a suffix to the least significant part of the entry DN. For example, for a DN of `cn=john doe, ou=users`, this strategy returns a temporary DN of `cn=john doe_temp, ou=users`. You can configure the suffix by setting the `temp-suffix` attribute.
+* `DefaultTempEntryRenamingStrategy`（默认）：使用 `<ldap:default-renaming-strategy />`。将后缀加到 DN 最具体的部分，例如 `cn=john doe, ou=users` 变为 `cn=john doe_temp, ou=users`。通过 `temp-suffix` 配置后缀。
 
-* `DifferentSubtreeTempEntryRenamingStrategy`: Specified by using an `<ldap:different-subtree-renaming-strategy />` element. It appends a subtree DN to the least significant part of the DN. Doing so makes all temporary entries be placed at a specific location in the LDAP tree. The temporary subtree DN is configured by setting the `subtree-node` attribute. For example, if `subtree-node` is `ou=tempEntries` and the original DN of the entry is `cn=john doe, ou=users`, the temporary DN is `cn=john doe, ou=tempEntries`. Note that the configured subtree node needs to be present in the LDAP tree.
+* `DifferentSubtreeTempEntryRenamingStrategy`：使用 `<ldap:different-subtree-renaming-strategy />`。将原 DN 最具体的部分放到指定的临时子树下。若将 `subtree-node` 设为 `ou=tempEntries`，原 DN `cn=john doe, ou=users` 会变为 `cn=john doe, ou=tempEntries`。临时子树必须已存在。
 
-NOTE: The `DefaultTempEntryRenamingStrategy` does not work in some situations. For example, if you plan to do recursive deletes, you need to use `DifferentSubtreeTempEntryRenamingStrategy`. This is because the recursive delete operation actually consists of a depth-first delete of each node in the sub tree individually. Since you cannot rename an entry that has any children and `DefaultTempEntryRenamingStrategy` would leave each node in the same subtree (with a different name) instead of actually removing it, this operation would fail. When in doubt, use `DifferentSubtreeTempEntryRenamingStrategy`.
+NOTE: 递归删除需要使用 `DifferentSubtreeTempEntryRenamingStrategy`。递归删除按深度优先处理，目录不允许重命名有子节点的条目。默认策略只在同一子树内改名，不会移走子节点，因而无法继续删除父节点。
 

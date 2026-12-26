@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+// Modifications Copyright 2026 - present the TODAY authors.
+
 package s101;
 
 import java.io.ByteArrayInputStream;

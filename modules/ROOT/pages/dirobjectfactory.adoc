@@ -1,19 +1,18 @@
 [[dirobjectfactory]]
-= Simplifying Attribute Access and Manipulation with `DirContextAdapter`
+= 使用 `DirContextAdapter` 简化属性访问和修改
 
-A little-known -- and probably underestimated -- feature of the Java LDAP API is the ability to register a `DirObjectFactory` to automatically create objects from found LDAP entries.
-Spring LDAP makes use of this feature to return https://docs.spring.io/spring-ldap/docs/current/apidocs/org/springframework/ldap/core/DirContextAdapter.html[`DirContextAdapter`] instances in certain search and lookup operations.
+Java LDAP API 可以注册 `DirObjectFactory`，根据查到的 LDAP 条目自动创建对象。
+INFRA LDAP 利用这一机制，在部分搜索和查找操作中返回 xref:attachment$api/java/infra/ldap/core/DirContextAdapter.html[`DirContextAdapter`]。
 
-`DirContextAdapter` is a useful tool for working with LDAP attributes, particularly when adding or modifying data.
+`DirContextAdapter` 可以简化 LDAP 属性的处理，尤其是添加和修改数据时。
 
 [[search-and-lookup-using-contextmapper]]
-== Search and Lookup Using `ContextMapper`
+== 使用 `ContextMapper` 搜索和查找
 
-Whenever an entry is found in the LDAP tree, its attributes and Distinguished Name (DN) are used by Spring LDAP to construct a `DirContextAdapter`.
-This lets us use a https://docs.spring.io/spring-ldap/docs/current/apidocs/org/springframework/ldap/core/ContextMapper.html[`ContextMapper`] instead of an `AttributesMapper`
-to transform found values, as follows:
+找到目录条目时，INFRA LDAP 使用条目的属性和可分辨名称（DN）构造 `DirContextAdapter`。
+这样就可以使用 xref:attachment$api/java/infra/ldap/core/ContextMapper.html[`ContextMapper`] 代替 `AttributesMapper` 转换结果：
 
-.Searching using a ContextMapper
+.使用 `ContextMapper` 搜索
 ====
 [source,java]
 [subs="verbatim,quotes"]
@@ -42,15 +41,13 @@ public class PersonRepoImpl implements PersonRepo {
 ----
 ====
 
-As shown in the preceding example, we can retrieve the attribute values directly by name without having to go through the `Attributes` and `Attribute` classes.
-This is particularly useful when working with multi-value attributes.
-Extracting values from multi-value attributes normally requires looping through a `NamingEnumeration` of attribute values returned from the `Attributes` implementation.
-`DirContextAdapter` does this for you
-in the https://docs.spring.io/spring-ldap/docs/current/apidocs/org/springframework/ldap/core/DirContextAdapter.html#getStringAttributes(java.lang.String)[`getStringAttributes()`]
-or https://docs.spring.io/spring-ldap/docs/current/apidocs/org/springframework/ldap/core/DirContextAdapter.html#getObjectAttributes(java.lang.String)[`getObjectAttributes()`] methods.
-The following example uses the `getStringAttributes` method:
+如上例所示，可以按名称直接读取属性值，无需通过 `Attributes` 和 `Attribute` 间接访问。
+这对多值属性尤其有用。
+通常需要遍历 `Attributes` 返回的 `NamingEnumeration` 来读取多值属性。
+`DirContextAdapter` 的 `getStringAttributes()` 和 `getObjectAttributes()` 封装了这个过程。
+以下示例使用 `getStringAttributes()`：
 
-.Getting multi-value attribute values using `getStringAttributes()`
+.使用 `getStringAttributes()` 读取多值属性
 ====
 [source,java]
 [subs="verbatim,quotes"]
@@ -71,13 +68,13 @@ private static class PersonContextMapper implements ContextMapper {
 ====
 
 [[using-abstractcontextmapper]]
-=== Using `AbstractContextMapper`
+=== 使用 `AbstractContextMapper`
 
-Spring LDAP provides an abstract base implementation of `ContextMapper`, called https://docs.spring.io/spring-ldap/docs/current/apidocs/org/springframework/ldap/core/support/AbstractContextMapper.html[`AbstractContextMapper`].
-This implementation automatically takes care of the casting of the supplied `Object` parameter to `DirContexOperations`.
-Using `AbstractContextMapper`, the `PersonContextMapper` shown earlier can thus be re-written as follows:
+INFRA LDAP 提供 `ContextMapper` 的抽象基类 xref:attachment$api/java/infra/ldap/core/support/AbstractContextMapper.html[`AbstractContextMapper`]。
+它会将传入的 `Object` 自动转换为 `DirContextOperations`。
+前面的 `PersonContextMapper` 可以改写如下：
 
-.Using an `AbstractContextMapper`
+.使用 `AbstractContextMapper`
 ====
 [source,java]
 [subs="verbatim,quotes"]
@@ -96,18 +93,16 @@ private static class PersonContextMapper **extends AbstractContextMapper** {
 
 
 [[adding-and-updating-data-by-using-dircontextadapter]]
-== Adding and Updating Data by Using `DirContextAdapter`
-`
-While useful when extracting attribute values, `DirContextAdapter` is even more powerful for managing the details
-involved in adding and updating data.
+== 使用 `DirContextAdapter` 添加和更新数据
+`DirContextAdapter` 不仅能简化属性读取，还能处理添加和更新数据时的细节。
 
 
 [[adding-data-by-using-dircontextadapter]]
-=== Adding Data by Using `DirContextAdapter`
+=== 使用 `DirContextAdapter` 添加数据
 
-The following example uses `DirContextAdapter` to implement an improved implementation of the `create` repository method presented in xref:spring-ldap-basic-usage.adoc#basic-binding-data[Adding Data]:
+下例使用 `DirContextAdapter` 改写 xref:infra-ldap-basic-usage.adoc#basic-binding-data[添加数据]一节中的 `create` 方法：
 
-.Binding using `DirContextAdapter`
+.使用 `DirContextAdapter` 绑定条目
 ====
 [[example-binding-contextmapper]]
 [source,java]
@@ -132,21 +127,19 @@ public class PersonRepoImpl implements PersonRepo {
 ----
 ====
 
-Note that we use the `DirContextAdapter` instance as the second parameter to bind, which should be a `Context`.
-The third parameter is `null`, since we do not specify the attributes explicitly.
+绑定操作的第二个参数是 `Context`，这里传入 `DirContextAdapter` 实例。
+由于不显式指定属性，第三个参数传入 `null`。
 
-Also note the use of the `setAttributeValues()` method when setting the `objectclass` attribute values.
-The `objectclass` attribute is multi-value. Similar to the troubles of extracting muti-value attribute data,
-building multi-value attributes is tedious and verbose work. By using the `setAttributeValues()` method, you can have `DirContextAdapter` handle that work for you.
+示例通过 `setAttributeValues()` 设置 `objectclass` 的值。
+`objectclass` 是多值属性，`setAttributeValues()` 可以让 `DirContextAdapter` 负责构造这些属性值。
 
 [[updating-data-by-using-dircontextadapter]]
-=== Updating Data by Using `DirContextAdapter`
+=== 使用 `DirContextAdapter` 更新数据
 
-We previously saw that updating by using `modifyAttributes` is the recommended approach, but that doing so requires us to perform
-the task of calculating attribute modifications and constructing `ModificationItem` arrays accordingly.
-`DirContextAdapter` can do all of this for us, as follows:
+推荐使用 `modifyAttributes` 更新条目，但它需要计算属性变更并构造 `ModificationItem` 数组。
+`DirContextAdapter` 可以代为完成这些工作：
 
-.Updating using `DirContextAdapter`
+.使用 `DirContextAdapter` 更新条目
 ====
 [[modify-modifyAttributes]]
 [source,java]
@@ -170,13 +163,12 @@ public class PersonRepoImpl implements PersonRepo {
 ----
 ====
 
-When calling `SearchSpec#single`, the result is a `DirContextAdapter` instance by default.
-While the `lookup` method returns an `Object`, `single` automatically casts the return value to a `DirContextOperations`
-(the interface that `DirContextAdapter` implements).
+默认情况下，`SearchSpec#single` 返回 `DirContextAdapter`。
+`lookup` 返回 `Object`，而 `single` 的结果可以直接作为 `DirContextOperations`（`DirContextAdapter` 实现的接口）使用。
 
-Notice that we have duplicate code in the `LdapTemplate#create` and `LdapTemplate#update` methods. This code maps from a domain object to a context. It can be extracted to a separate method, as follows:
+示例中的 `create` 和 `update` 都需要把领域对象映射到上下文，可以把重复的代码提取为单独的方法：
 
-.Adding and modifying using DirContextAdapter
+.使用 `DirContextAdapter` 添加和修改条目
 ====
 [source,java]
 [subs="verbatim,quotes"]
@@ -213,21 +205,18 @@ public class PersonRepoImpl implements PersonRepo {
 ====
 
 [[dns-as-attribute-values]]
-== `DirContextAdapter` and Distinguished Names as Attribute Values
+== 使用 `DirContextAdapter` 处理 DN 类型的属性值
 
-When managing security groups in LDAP, it is  common to have attribute values that represent
-distinguished names. Since distinguished name equality differs from String equality (for example, whitespace and case differences
-are ignored in distinguished name equality), calculating attribute modifications using string equality does not work as expected.
+LDAP 安全组常用 DN 作为属性值。DN 的相等性与字符串不同，例如 DN 比较可以忽略大小写和空格差异。
+因此，不能直接用字符串相等性计算这类属性的变更。
 
-For instance, if a `member` attribute has a value of `cn=John Doe,ou=People` and we call `ctx.addAttributeValue("member", "CN=John Doe, OU=People")`,
-the attribute is now considered to have two values, even though the strings actually represent the same
-distinguished name.
+例如，`member` 已有 `cn=John Doe,ou=People`，此时调用 `ctx.addAttributeValue("member", "CN=John Doe, OU=People")`，
+尽管两个字符串表示同一 DN，这个属性仍会被视为有两个值。
 
-As of Spring LDAP 2.0, supplying `javax.naming.Name` instances to the attribute modification methods makes `DirContextAdapter`
-use distinguished name equality when calculating attribute modifications. If we modify the earlier example to be
-`ctx.addAttributeValue("member", LdapUtils.newLdapName("CN=John Doe, OU=People"))`, it does *not* render a modification, as the following example shows:
+自 Spring LDAP 2.0 起，向属性修改方法传入 `javax.naming.Name` 时，`DirContextAdapter` 按 DN 的相等性计算变更。
+如果改用 `ctx.addAttributeValue("member", LdapUtils.newLdapName("CN=John Doe, OU=People"))`，则不会产生属性变更：
 
-.Group Membership Modification using DirContextAdapter
+.使用 `DirContextAdapter` 修改组成员
 ====
 [source,java]
 [subs="verbatim,quotes"]
@@ -286,13 +275,13 @@ public class GroupRepo implements BaseLdapNameAware {
 ----
 ====
 
-In the preceding example, we implement `BaseLdapNameAware` to get the base LDAP path as described in xref:configuration.adoc#base-context-configuration[Obtaining a Reference to the Base LDAP Path].
-This is necessary because distinguished names as member attribute values must always be absolute from the directory root.
+上例实现 `BaseLdapNameAware` 来 xref:configuration.adoc#base-context-configuration[获取 LDAP 基础路径]。
+这是因为作为成员属性值的 DN 必须是从目录根开始的绝对 DN。
 
 [[a-complete-personrepository-class]]
-== A Complete `PersonRepository` Class
+== 完整的 `PersonRepository` 示例
 
-To illustrate the usefulness of Spring LDAP and `DirContextAdapter`, the following example shows a complete `Person` Repository implementation for LDAP:
+以下是结合 INFRA LDAP 和 `DirContextAdapter` 的完整 LDAP 数据访问示例：
 
 ====
 [source,java]
@@ -302,19 +291,16 @@ package com.example.repo;
 import java.util.List;
 
 import javax.naming.Name;
-import javax.naming.NamingException;
-import javax.naming.directory.Attributes;
-import javax.naming.ldap.LdapName;
 
-import org.springframework.ldap.core.AttributesMapper;
-import org.springframework.ldap.core.ContextMapper;
-import org.springframework.ldap.core.LdapTemplate;
-import org.springframework.ldap.core.DirContextAdapter;
-import org.springframework.ldap.filter.AndFilter;
-import org.springframework.ldap.filter.EqualsFilter;
-import org.springframework.ldap.filter.WhitespaceWildcardsFilter;
+import infra.ldap.core.AttributesMapper;
+import infra.ldap.core.ContextMapper;
+import infra.ldap.core.LdapTemplate;
+import infra.ldap.core.DirContextAdapter;
+import infra.ldap.filter.AndFilter;
+import infra.ldap.filter.EqualsFilter;
+import infra.ldap.filter.WhitespaceWildcardsFilter;
 
-import static org.springframework.ldap.query.LdapQueryBuilder.query;
+import static infra.ldap.query.LdapQueryBuilder.query;
 
 public class PersonRepoImpl implements PersonRepo {
    private LdapClient ldapClient;
@@ -394,8 +380,8 @@ public class PersonRepoImpl implements PersonRepo {
 ----
 ====
 
-NOTE: In several cases, the Distinguished Name (DN) of an object is constructed by using properties of the object.
-In the preceding example, the country, company and full name of the `Person` are used in the DN, which means that updating any of these properties actually requires moving the entry in the LDAP tree by using the `rename()` operation in addition to updating the `Attribute` values.
-Since this is highly implementation-specific, this is something you need to keep track of yourself, either by disallowing the user to change these properties or performing the `rename()` operation in your `update()` method if needed.
-Note that, by using xref:odm.adoc[Object-Directory Mapping (ODM)], the library can automatically handle this for you if you annotate your domain classes appropriately.
+NOTE: 在某些场景中，DN 由对象属性构成。
+上例用 `Person` 的国家、公司和全名构造 DN，因此修改任一属性都会要求移动目录条目。
+应用可以禁止修改这些属性，或者在更新时执行 `rename()`。
+正确标注领域类后，xref:odm.adoc[对象目录映射（ODM）]可以自动完成此操作。
 

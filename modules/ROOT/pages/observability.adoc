@@ -1,12 +1,12 @@
 [[observability]]
-= Observability Support
+= 可观测性
 
-Spring LDAP integrates with Micromter.
-Similar to LDAP's transaction support, observability happens in `DirContext` instances.
+INFRA LDAP 集成了 Micrometer。
+与 LDAP 事务一样，观测在 `DirContext` 实例上进行。
 
-== Minimal Configuration
+== 最简配置
 
-To minimally configure a Spring Boot application to observe LDAP operations, first configure Boot, then publish the following bean:
+要对 TODAY Infrastructure 应用中的现有 `ContextSource` Bean 插桩，请注册以下 Bean：
 
 [source,java]
 ====
@@ -16,9 +16,9 @@ static ContextSourceObservationPostProcessor observationPostProcessor(ObjectProv
 }
 ====
 
-This will cause the `LdapContextSource` bean that Boot publishes to be wrapped in an `ObservationContextSource` which will time LDAP queries and emit corresponding traces.
+后处理器会用 `ObservationContextSource` 包装 `LdapContextSource` Bean，记录 LDAP 操作。
 
-Or if you aren't using Boot or are otherwise publishing your own `ContextSource` instance, then you can do:
+也可以直接包装自己的 `ContextSource`：
 
 [source,java]
 ====
@@ -29,16 +29,16 @@ ContextSource contextSource(ObservationRegistry registry) {
 }
 ====
 
-== Runtime Expectations
+== 运行时输出
 
-Each observation is under the name `spring.ldap.dir.context.operations` with a contextual name of `perform _operation_`.
+每次观测的名称均为 `infra.ldap.dir.context.operations`，上下文名称格式为 `perform _operation_`。
 
-The following is a truncated output of `DirContext#getAttributes` when instrumented with Micrometer:
+以下是使用 Micrometer 插桩后调用 `DirContext#getAttributes` 时的一段输出：
 
 [source,bash]
 ====
-2025-01-06T19:02:00.343-07:00  INFO 2036360 --- [nio-8080-exec-1] [677c8af4f5f02980a1584d0ac0b9fba4-d38e906e55d92746] i.m.o.ObservationTextPublisher           : START - name='spring.ldap.dir.context.operations', contextualName='null', error='null', lowCardinalityKeyValues=[base='dc=springframework,dc=org', operation='get.attributes', urls='[ldap://localhost:41283/]'], highCardinalityKeyValues=[attribute.ids='null', name='uid=user,ou=people'], ... duration(nanos)=243104.0 ... parentObservation={name=spring.security.authentications ... parentObservation={name=spring.security.filterchains(security filterchain before) ... parentObservation={name=http.server.requests(null) ...
-2025-01-06T19:02:00.345-07:00  INFO 2036360 --- [nio-8080-exec-1] [677c8af4f5f02980a1584d0ac0b9fba4-daa1bbc981aade27] i.m.o.ObservationTextPublisher           :  OPEN - name='spring.ldap.dir.context.operations', ...
-2025-01-06T19:02:00.363-07:00  INFO 2036360 --- [nio-8080-exec-1] [677c8af4f5f02980a1584d0ac0b9fba4-daa1bbc981aade27] i.m.o.ObservationTextPublisher           : CLOSE - name='spring.ldap.dir.context.operations', ...
-2025-01-06T19:02:00.364-07:00  INFO 2036360 --- [nio-8080-exec-1] [677c8af4f5f02980a1584d0ac0b9fba4-d38e906e55d92746] i.m.o.ObservationTextPublisher           :  STOP - name='spring.ldap.dir.context.operations', ...
+2025-01-06T19:02:00.343-07:00  INFO 2036360 --- [nio-8080-exec-1] [677c8af4f5f02980a1584d0ac0b9fba4-d38e906e55d92746] i.m.o.ObservationTextPublisher           : START - name='infra.ldap.dir.context.operations', contextualName='null', error='null', lowCardinalityKeyValues=[base='dc=example,dc=com', operation='get.attributes', urls='[ldap://localhost:41283/]'], highCardinalityKeyValues=[attribute.ids='null', name='uid=user,ou=people'], ... duration(nanos)=243104.0 ... parentObservation={name=http.server.requests(null) ...
+2025-01-06T19:02:00.345-07:00  INFO 2036360 --- [nio-8080-exec-1] [677c8af4f5f02980a1584d0ac0b9fba4-daa1bbc981aade27] i.m.o.ObservationTextPublisher           :  OPEN - name='infra.ldap.dir.context.operations', ...
+2025-01-06T19:02:00.363-07:00  INFO 2036360 --- [nio-8080-exec-1] [677c8af4f5f02980a1584d0ac0b9fba4-daa1bbc981aade27] i.m.o.ObservationTextPublisher           : CLOSE - name='infra.ldap.dir.context.operations', ...
+2025-01-06T19:02:00.364-07:00  INFO 2036360 --- [nio-8080-exec-1] [677c8af4f5f02980a1584d0ac0b9fba4-d38e906e55d92746] i.m.o.ObservationTextPublisher           :  STOP - name='infra.ldap.dir.context.operations', ...
 ====

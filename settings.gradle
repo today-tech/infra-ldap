@@ -1,49 +1,22 @@
 pluginManagement {
-    plugins {
-        id 'com.intershop.gradle.javacc' version '6.1.0'
-    }
-    repositories {
-        gradlePluginPortal()
-        mavenCentral()
-    }
+  plugins {
+    id 'com.intershop.gradle.javacc' version '6.1.0'
+  }
+  repositories {
+    gradlePluginPortal()
+    mavenCentral()
+  }
 }
 
-plugins {
-    id "io.spring.develocity.conventions" version "0.0.25"
+rootProject.name = 'infra-ldap'
+
+include 'infra-ldap-core'
+include 'infra-ldap-dependencies'
+include 'infra-ldap-test'
+include 'infra-ldap-ldif-core'
+
+['integration-tests', 'integration-tests-openldap', 'integration-tests-sunone', 'integration-tests-ad'].each { name ->
+  def path = ":infra-ldap-${name}"
+  include path
+  project(path).projectDir = file("test/${name}")
 }
-
-dependencyResolutionManagement {
-    repositories {
-        mavenCentral()
-        maven { url "https://repo.spring.io/snapshot" }
-    }
-}
-
-rootProject.name = 'spring-ldap'
-
-include 'core'
-include 'dependencies'
-include 'test-support'
-include 'ldif/ldif-core'
-include 'odm'
-include 'sandbox'
-include 'test/integration-tests'
-//include 'test/integration-tests-spring20'
-//include 'test/integration-tests-spring25'
-//include 'test/integration-tests-spring30'
-include 'test/integration-tests-openldap'
-include 'test/integration-tests-sunone'
-include 'test/integration-tests-ad'
-
-
-rootProject.children.each { p->
-    def name = p.name
-    def isSample = name.contains("sample")
-    name = name.replaceFirst(".*?/","")
-    if(isSample && !name.contains("sample")) {
-        name += "-sample"
-    }
-    p.name = "spring-ldap-" + name
-}
-
-findProject(":spring-ldap-test-support").name = "spring-ldap-test"

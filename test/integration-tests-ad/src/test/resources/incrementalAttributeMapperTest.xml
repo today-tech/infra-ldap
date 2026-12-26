@@ -3,7 +3,7 @@
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd">
 
-    <bean id="contextSourceTarget" class="org.springframework.ldap.core.support.LdapContextSource">
+    <bean id="contextSourceTarget" class="infra.ldap.core.support.LdapContextSource">
         <property name="url" value="ldaps://127.0.0.1:13636" />
         <property name="userDn" value="CN=ldaptest,CN=Users,DC=261consulting,DC=local" />
         <property name="password" value="Buc8xe6AZiewoh7" />
@@ -11,15 +11,15 @@
         <property name="pooled" value="true" />
     </bean>
 
-    <bean id="contextSource" class="org.springframework.ldap.transaction.compensating.manager.TransactionAwareContextSourceProxy">
+    <bean id="contextSource" class="infra.ldap.transaction.compensating.manager.TransactionAwareContextSourceProxy">
         <constructor-arg ref="contextSourceTarget" />
     </bean>
 
-    <bean id="transactionManager" class="org.springframework.ldap.transaction.compensating.manager.ContextSourceTransactionManager">
+    <bean id="transactionManager" class="infra.ldap.transaction.compensating.manager.ContextSourceTransactionManager">
         <property name="contextSource" ref="contextSourceTarget" />
     </bean>
 
-    <bean id="ldapTemplate" class="org.springframework.ldap.core.LdapTemplate">
+    <bean id="ldapTemplate" class="infra.ldap.core.LdapTemplate">
         <property name="contextSource" ref="contextSource" />
     </bean>
 

@@ -1,2 +1,9 @@
-apply plugin: 'io.spring.convention.bom'
+apply plugin: 'infra.convention.bom'
+
+dependencies {
+	constraints {
+		api project(':sgbcs-core')
+		api project(':sgbcs-api')
+	}
+}
 

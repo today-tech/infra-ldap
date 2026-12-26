@@ -1,9 +1,9 @@
-[[spring-ldap-reference]]
-= Spring LDAP Reference
+[[infra-ldap-reference]]
+= INFRA LDAP 参考文档
 :page-section-summary-toc: 1
 Mattias Hellborg Arthursson; Ulrik Sandberg; Eric Dalquist; Keith Barlow; Rob Winch
 
-Spring LDAP makes it easier to build Spring-based applications that use the Lightweight Directory Access Protocol.
+INFRA LDAP 是由 https://infra-tech.cn[Infra Tech] 维护的 Java LDAP 库，用于简化 TODAY Infrastructure 应用中对轻量级目录访问协议（LDAP）的使用。
 
-_Copies of this document may be made for your own use and for distribution to others, provided that you do not charge any fee for such copies and further provided that each copy contains this Copyright Notice, whether distributed in print or electronically._
+_你可以复制本文档供自己使用，也可以分发给他人，但不得为副本收取费用，且每份副本都必须保留本版权声明。此要求适用于印刷和电子形式的副本。_
 

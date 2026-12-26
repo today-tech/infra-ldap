@@ -15,10 +15,10 @@
     </ldap:context-source>
 
 	<bean id="dummyBaseLdapPathAware"
-		class="org.springframework.ldap.itest.core.support.DummyBaseLdapPathAware" />
+		class="infra.ldap.itest.core.support.DummyBaseLdapPathAware" />
 
-    <bean class="org.springframework.ldap.itest.core.support.DummyBaseLdapNameAware" />
+    <bean class="infra.ldap.itest.core.support.DummyBaseLdapNameAware" />
 
 	<bean
-		class="org.springframework.ldap.core.support.BaseLdapPathBeanPostProcessor" />
+		class="infra.ldap.core.support.BaseLdapPathBeanPostProcessor" />
 </beans>

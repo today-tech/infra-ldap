@@ -1,17 +1,17 @@
 [[user-authentication]]
-= User Authentication using Spring LDAP
+= 使用 INFRA LDAP 进行用户认证
 
-This section covers user authentication with Spring LDAP. It contains the following topics:
+本节介绍 INFRA LDAP 的用户认证：
 
-* xref:user-authentication.adoc#spring-ldap-user-authentication-basic[Basic Authentication]
-* xref:user-authentication.adoc#operationsOnAuthenticatedContext[Performing Operations on the Authenticated Context]
-* xref:user-authentication.adoc#spring-ldap-authentication-obsolete[Obsolete Authentication Methods]
-* xref:user-authentication.adoc#spring-ldap-using-spring-security[Using Spring Security]
+* xref:user-authentication.adoc#infra-ldap-user-authentication-basic[基本认证]
+* xref:user-authentication.adoc#operationsOnAuthenticatedContext[在已认证的上下文上执行操作]
+* xref:user-authentication.adoc#infra-ldap-authentication-obsolete[已弃用的认证方法]
+* xref:user-authentication.adoc#infra-ldap-application-security[应用安全]
 
-[[spring-ldap-user-authentication-basic]]
-== Basic Authentication
+[[infra-ldap-user-authentication-basic]]
+== 基本认证
 
-While the core functionality of the `ContextSource` is to provide `DirContext` instances for use by `LdapClient` and `LdapTemplate`, you can also use it for authenticating users against an LDAP server. The `getContext(principal, credentials)` method of `ContextSource` does exactly that. It constructs a `DirContext` instance according to the `ContextSource` configuration and authenticates the context by using the supplied principal and credentials. A custom authenticate method could look like the following example:
+`ContextSource` 主要为 `LdapClient` 和 `LdapTemplate` 提供 `DirContext`，也能验证用户身份。`getContext(principal, credentials)` 按 `ContextSource` 的配置创建 `DirContext`，并通过给定的主体和凭据认证。以下是自定义认证方法示例：
 
 ====
 [source,java]
@@ -34,7 +34,7 @@ public boolean authenticate(String userDn, String credentials) {
 ----
 ====
 
-The `userDn` supplied to the `authenticate` method needs to be the full DN of the user to authenticate (regardless of the `base` setting on the `ContextSource`). You typically need to perform an LDAP search based on (for example) the user name to get this DN. The following example shows how to do so:
+无论 `ContextSource` 是否设置了 `base`，传给 `authenticate` 的 `userDn` 都必须是用户的完整 DN。通常可以按用户名等条件搜索 LDAP 来获得它：
 
 ====
 [source,java]
@@ -54,11 +54,11 @@ private String getDnForUser(String uid) {
 ----
 ====
 
-There are some drawbacks to this approach. You are forced to concern yourself with the DN of the user, you can search only for the user's uid, and the search always starts at the root of the tree (the empty path). A more flexible method would let you specify the search base, the search filter, and the credentials. Spring LDAP includes an authenticate method in `LdapClient` that provides this functionality.
+这种方式需要自行处理用户的完整 DN；示例也只能按 `uid` 搜索，且从目录根开始。INFRA LDAP 的 `LdapClient` 提供 `authenticate`，可灵活指定搜索起点、过滤条件和凭据。
 
-When you use this method, authentication becomes as simple as follows:
+调用方式如下：
 
-.Authenticating a user using Spring LDAP
+.使用 INFRA LDAP 验证用户身份
 ====
 [source,java]
 [subs="verbatim,quotes"]
@@ -67,14 +67,14 @@ ldapClient.authenticate().query(query().where("uid").is("john.doe")).password("s
 ----
 ====
 
-NOTE: As described in the xref:user-authentication.adoc#operationsOnAuthenticatedContext[Performing Operations on the Authenticated Context], some setups may require you to perform additional operations to get actual authentication to occur. See xref:user-authentication.adoc#operationsOnAuthenticatedContext[Performing Operations on the Authenticated Context] for details.
+NOTE: 在某些环境中，必须继续执行操作才会真正触发认证，参阅 xref:user-authentication.adoc#operationsOnAuthenticatedContext[在已认证的上下文上执行操作]。
 
-TIP: Do not write your own custom authenticate methods. Use the ones provided in Spring LDAP.
+TIP: 建议使用 INFRA LDAP 自带的认证方法。
 
 [[operationsOnAuthenticatedContext]]
-== Performing Operations on the Authenticated Context
+== 在已认证的上下文上执行操作
 
-Some authentication schemes and LDAP servers require some operation to be performed on the created `DirContext` instance for the actual authentication to occur. You should test and make sure how your server setup and authentication schemes behave. Failure to do so might result in users being admitted into your system regardless of the supplied DN and credentials. The following example shows a naïve implementation of an authenticate method where a hard-coded `lookup` operation is performed on the authenticated context:
+有些认证机制或 LDAP 服务器需要对新建的 `DirContext` 执行操作才会触发认证。请验证自己的服务端配置和认证机制；否则无效凭据也可能被误判为通过。下例在上下文上显式执行 `lookup`：
 
 ====
 [source,java]
@@ -100,11 +100,11 @@ public boolean myAuthenticate(String userDn, String credentials) {
 ----
 ====
 
-It would be better if the operation could be provided as an implementation of a callback interface, rather than limiting the operation to always be a `lookup`. Spring LDAP includes the `AuthenticatedLdapEntryContextMapper` callback interface and a corresponding `authenticate` method.
+为了执行其他操作，INFRA LDAP 提供 `AuthenticatedLdapEntryContextMapper` 回调接口和接受该回调的 `authenticate` 方法。
 
-This method lets any operation be performed on the authenticated context, as follows:
+调用方可以在已认证的上下文上执行所需操作：
 
-.Performing an LDAP operation on the authenticated context using Spring LDAP
+.使用 INFRA LDAP 在已认证的上下文上执行 LDAP 操作
 ====
 [source,java]
 [subs="verbatim,quotes"]
@@ -124,13 +124,13 @@ ldapClient.authenticate().query(query().where("uid").is("john.doe")).password("s
 ----
 ====
 
-[[spring-ldap-authentication-obsolete]]
-== Obsolete Authentication Methods
+[[infra-ldap-authentication-obsolete]]
+== 已弃用的认证方法
 
-In addition to the `authenticate` methods described in the preceding sections, you can use a number of deprecated methods for authentication. While these work fine, we recommend using the `LdapQuery` methods instead.
+除了前面的 `authenticate` 方法，还有一些已弃用的认证方法。建议改用接受 `LdapQuery` 的方法。
 
-[[spring-ldap-using-spring-security]]
-== Using Spring Security
+[[infra-ldap-application-security]]
+== 应用安全
 
-While the approach described in the preceding sections may be sufficient for simple authentication scenarios, requirements in this area commonly expand rapidly. A multitude of aspects apply, including authentication, authorization, web integration, user context management, and others. If you suspect that the requirements might expand beyond just simple authentication, you should definitely consider using https://spring.io/spring-security[Spring Security] for your security purposes instead. It is a full-featured, mature security framework that addresses the aforementioned aspects as well as several others.
+LDAP 认证 API 用于向目录服务验证凭据。请使用应用的安全框架实施授权，并管理 Web 会话和当前用户上下文。
 

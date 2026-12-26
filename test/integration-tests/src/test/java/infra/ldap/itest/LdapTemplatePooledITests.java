@@ -1,0 +1,99 @@
+/*
+ * Copyright 2006-present the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// Modifications Copyright 2026 - present the TODAY authors.
+
+package infra.ldap.itest;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+import infra.beans.factory.annotation.Autowired;
+import infra.beans.factory.annotation.Value;
+import infra.core.io.ClassPathResource;
+import infra.ldap.core.ContextSource;
+import infra.ldap.core.DirContextOperations;
+import infra.ldap.core.LdapTemplate;
+import infra.ldap.support.LdapUtils;
+import infra.ldap.test.LdapTestUtils;
+import infra.test.context.ContextConfiguration;
+import infra.test.context.junit.jupiter.InfraExtension;
+
+import infra.ldap.core.support.DefaultDirObjectFactory;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.fail;
+
+/**
+ * This test only works against in-process Apache DS server, regardless of configured
+ * profile.
+ */
+@ExtendWith(InfraExtension.class)
+@ContextConfiguration(locations = { "/conf/ldapTemplatePooledTestContext.xml" })
+public class LdapTemplatePooledITests {
+
+	@Autowired
+	private LdapTemplate tested;
+
+	@Autowired
+	private ContextSource contextSource;
+
+	@Value("${base}")
+	protected String base;
+
+	@AfterEach
+	public void cleanup() throws Exception {
+		LdapTestUtils.shutdownEmbeddedServer();
+	}
+
+	/**
+	 * This method depends on a DirObjectFactory (
+	 * {@link DefaultDirObjectFactory}) being set in
+	 * the ContextSource.
+	 */
+	@Test
+	public void verifyThatInvalidConnectionIsAutomaticallyPurged() throws Exception {
+		LdapTestUtils.startEmbeddedServer(1888, "dc=261consulting,dc=com", "jayway");
+		LdapTestUtils.cleanAndSetup(this.contextSource, LdapUtils.emptyLdapName(),
+				new ClassPathResource("/setup_data.ldif"));
+
+		DirContextOperations result = this.tested.lookupContext("cn=Some Person2, ou=company1,ou=Sweden");
+		assertThat(result.getStringAttribute("cn")).isEqualTo("Some Person2");
+		assertThat(result.getStringAttribute("sn")).isEqualTo("Person2");
+		assertThat(result.getStringAttribute("description")).isEqualTo("Sweden, Company1, Some Person2");
+
+		// Shutdown server and kill all existing connections
+		LdapTestUtils.shutdownEmbeddedServer();
+		LdapTestUtils.startEmbeddedServer(1888, "dc=261consulting,dc=com", "jayway");
+
+		try {
+			this.tested.lookup("cn=Some Person2, ou=company1,ou=Sweden");
+			fail("Exception expected");
+		}
+		catch (Exception expected) {
+			// This should fail because the target connection was closed
+			assertThat(true).isTrue();
+		}
+
+		LdapTestUtils.cleanAndSetup(this.contextSource, LdapUtils.emptyLdapName(),
+				new ClassPathResource("/setup_data.ldif"));
+		// But this should be OK, because the dirty connection should have been
+		// automatically purged.
+		this.tested.lookup("cn=Some Person2, ou=company1,ou=Sweden");
+	}
+
+}

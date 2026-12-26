@@ -7,5 +7,5 @@
     <import resource="classpath:/conf/commonContextSourceConfig.xml"/>
 
     <ldap:ldap-template />
-    <ldap:repositories base-package="org.springframework.ldap.itest.repositories" />
+    <ldap:repositories base-package="infra.ldap.itest.repositories" />
 </beans>

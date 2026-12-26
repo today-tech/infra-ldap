@@ -1,15 +1,15 @@
 [[preface]]
-= Preface
+= 前言
 :page-section-summary-toc: 1
 
-The Java Naming and Directory Interface (JNDI) is to LDAP programming what Java Database Connectivity (JDBC) is to SQL programming. There are several similarities between JDBC and JNDI/LDAP (Java LDAP). Despite being two completely different APIs with different pros and cons, they share a number of less flattering characteristics:
+Java 命名和目录接口（JNDI）之于 LDAP 编程，如同 Java 数据库连接（JDBC）之于 SQL 编程。两套 API 各有特点，但有一些共同的不足：
 
-* They require extensive plumbing code, even to perform the simplest of tasks.
-* All resources need to be correctly closed, no matter what happens.
-* Exception handling is difficult.
+* 即使执行简单操作，也需要编写大量样板代码。
+* 无论操作成功还是失败，都必须正确关闭资源。
+* 异常处理较为繁琐。
 
 
-These points often lead to massive code duplication in common use cases of the APIs. As we all know, code duplication is one of the worst "`code smells`". All in all, it boils down to this: JDBC and LDAP programming in Java are both incredibly dull and repetitive.
+这些问题使常见的 JDBC 和 LDAP 操作出现大量重复代码。
 
-Spring JDBC, a core component of Spring Framework, provides excellent utilities for simplifying SQL programming. We need a similar framework for Java LDAP programming.
+TODAY Infrastructure 通过 `JdbcTemplate` 等工具简化 SQL 编程。INFRA LDAP 将同样的模板模式用于 Java LDAP 编程。
 

@@ -1,51 +1,51 @@
 [[testing]]
-= Testing
+= 测试
 
-This section covers testing with Spring LDAP. It contains the following topics:
+本节介绍如何使用 INFRA LDAP 编写测试：
 
-* xref:testing.adoc#spring-ldap-testing-embedded-server[Using an Embedded Server]
-* xref:testing.adoc#spring-ldap-testing-apacheds[ApacheDS]
-* xref:testing.adoc#spring-ldap-testing-unboundid[UnboundID]
+* xref:testing.adoc#infra-ldap-testing-embedded-server[使用嵌入式服务器]
+* xref:testing.adoc#infra-ldap-testing-apacheds[ApacheDS]
+* xref:testing.adoc#infra-ldap-testing-unboundid[UnboundID]
 
-[[spring-ldap-testing-embedded-server]]
-== Using an Embedded Server
+[[infra-ldap-testing-embedded-server]]
+== 使用嵌入式服务器
 
-`spring-ldap-test` supplies an embedded LDAP server that is based on https://directory.apache.org/apacheds/[ApacheDS] or https://www.ldap.com/unboundid-ldap-sdk-for-java[UnboundID].
+`infra-ldap-test` 提供基于 https://directory.apache.org/apacheds/[ApacheDS] 或 https://www.ldap.com/unboundid-ldap-sdk-for-java[UnboundID] 的嵌入式 LDAP 服务器。
 
-NOTE: `spring-ldap-test` is compatible with ApacheDS 1.5.5. Newer versions of ApacheDS are not supported.
+NOTE: `infra-ldap-test` 兼容 ApacheDS 1.5.5，不支持较新版本的 ApacheDS。
 
-To get started, you need to include the `spring-ldap-test` dependency.
+首先添加 `infra-ldap-test` 依赖。
 
-The following listing shows how to include the `spring-ldap-test` for Maven:
+Maven 配置如下：
 
 ====
 [source,xml,subs="+attributes"]
 ----
 <dependency>
-    <groupId>org.springframework.ldap</groupId>
-    <artifactId>spring-ldap-test</artifactId>
+    <groupId>cn.infra-tech</groupId>
+    <artifactId>infra-ldap-test</artifactId>
     <version>{project-version}</version>
     <scope>test</scope>
 </dependency>
 ----
 ====
 
-The following listing shows how to include the `spring-ldap-test` for Gradle:
+Gradle 配置如下：
 
 ====
 [source,groovy]
 [subs="verbatim,quotes,attributes"]
 ----
-testCompile "org.springframework.ldap:spring-ldap-test:{project-version}"
+testImplementation "cn.infra-tech:infra-ldap-test:{project-version}"
 ----
 ====
 
-[[spring-ldap-testing-apacheds]]
+[[infra-ldap-testing-apacheds]]
 == ApacheDS
 
-To use ApacheDS, you need to include a number of ApacheDS dependencies.
+使用 ApacheDS 时需要添加相应依赖。
 
-The following example shows how to include the ApacheDS dependencies for Maven:
+Maven 示例：
 
 ====
 [source,xml]
@@ -89,7 +89,7 @@ The following example shows how to include the ApacheDS dependencies for Maven:
 ----
 ====
 
-The following example shows how to include the ApacheDS dependencies for Gradle:
+Gradle 示例：
 
 ====
 [source,groovy]
@@ -104,12 +104,12 @@ testCompile "org.apache.directory.server:apacheds-core:1.5.5",
 ----
 ====
 
-The following bean definition creates an embedded LDAP server:
+以下 Bean 定义创建一个嵌入式 LDAP 服务器：
 
 ====
 [source,xml]
 ----
-<bean id="embeddedLdapServer" class="org.springframework.ldap.test.EmbeddedLdapServerFactoryBean">
+<bean id="embeddedLdapServer" class="infra.ldap.test.EmbeddedLdapServerFactoryBean">
     <property name="partitionName" value="example"/>
     <property name="partitionSuffix" value="dc=261consulting,dc=com" />
     <property name="port" value="9321" />
@@ -117,12 +117,12 @@ The following bean definition creates an embedded LDAP server:
 ----
 ====
 
-`spring-ldap-test` provides a mechanism to populate the LDAP server by using `org.springframework.ldap.test.LdifPopulator`. To use it, create a bean similar to the following:
+`infra-ldap-test` 可以通过 `infra.ldap.test.LdifPopulator` 向服务器填充测试数据。示例 Bean 如下：
 
 ====
 [source,xml]
 ----
-<bean class="org.springframework.ldap.test.LdifPopulator" depends-on="embeddedLdapServer">
+<bean class="infra.ldap.test.LdifPopulator" depends-on="embeddedLdapServer">
     <property name="contextSource" ref="contextSource" />
     <property name="resource" value="classpath:/setup_data.ldif" />
     <property name="base" value="dc=jayway,dc=se" />
@@ -132,12 +132,12 @@ The following bean definition creates an embedded LDAP server:
 ----
 ====
 
-Another way to work against an embedded LDAP server is by using `org.springframework.ldap.test.TestContextSourceFactoryBean`, as follows:
+也可以通过 `infra.ldap.test.TestContextSourceFactoryBean` 使用嵌入式服务器：
 
 ====
 [source,xml]
 ----
-<bean id="contextSource" class="org.springframework.ldap.test.TestContextSourceFactoryBean">
+<bean id="contextSource" class="infra.ldap.test.TestContextSourceFactoryBean">
     <property name="defaultPartitionSuffix" value="dc=jayway,dc=se" />
     <property name="defaultPartitionName" value="jayway" />
     <property name="principal" value="uid=admin,ou=system" />
@@ -148,14 +148,14 @@ Another way to work against an embedded LDAP server is by using `org.springframe
 ----
 ====
 
-Also, `org.springframework.ldap.test.LdapTestUtils` provides methods to programmatically work with an embedded LDAP server.
+`infra.ldap.test.LdapTestUtils` 还提供在代码中操作嵌入式服务器的方法。
 
-[[spring-ldap-testing-unboundid]]
+[[infra-ldap-testing-unboundid]]
 == UnboundID
 
-To use UnboundID, you need to include an UnboundID dependency.
+使用 UnboundID 时需要添加对应依赖。
 
-The following example shows how to include the UnboundID dependency for Maven:
+Maven 示例：
 
 ====
 [source,xml]
@@ -169,7 +169,7 @@ The following example shows how to include the UnboundID dependency for Maven:
 ----
 ====
 
-The following example shows how to include the UnboundID dependency for Gradle:
+Gradle 示例：
 
 ====
 [source,groovy]
@@ -179,7 +179,7 @@ testCompile "com.unboundid:unboundid-ldapsdk:3.1.1"
 ----
 ====
 
-The following bean definition creates an embedded LDAP server:
+以下 Bean 定义创建一个嵌入式 LDAP 服务器：
 
 ====
 [source,java]
@@ -195,12 +195,12 @@ EmbeddedLdapServer embeddedLdapServer() {
 ----
 ====
 
-Alternatively, you can use the `org.springframework.ldap.test.unboundid.LdifPopulator` to create and populate the LDAP server. To use it, create a bean similar to the following:
+也可以用 `infra.ldap.test.unboundid.LdifPopulator` 创建服务器并填充测试数据：
 
 ====
 [source,xml]
 ----
-<bean class="org.springframework.ldap.test.unboundid.LdifPopulator" depends-on="embeddedLdapServer">
+<bean class="infra.ldap.test.unboundid.LdifPopulator" depends-on="embeddedLdapServer">
     <property name="contextSource" ref="contextSource" />
     <property name="resource" value="classpath:/setup_data.ldif" />
     <property name="base" value="dc=jayway,dc=se" />
@@ -210,13 +210,13 @@ Alternatively, you can use the `org.springframework.ldap.test.unboundid.LdifPopu
 ----
 ====
 
-Another way to work against an embedded LDAP server is by using `org.springframework.ldap.test.unboundid.TestContextSourceFactoryBean`.
-To use it, create a bean similar to the following:
+另一种方法是使用 `infra.ldap.test.unboundid.TestContextSourceFactoryBean`。
+Bean 配置示例如下：
 
 ====
 [source,xml]
 ----
-<bean id="contextSource" class="org.springframework.ldap.test.unboundid.TestContextSourceFactoryBean">
+<bean id="contextSource" class="infra.ldap.test.unboundid.TestContextSourceFactoryBean">
     <property name="defaultPartitionSuffix" value="dc=jayway,dc=se" />
     <property name="defaultPartitionName" value="jayway" />
     <property name="principal" value="uid=admin,ou=system" />
@@ -227,4 +227,4 @@ To use it, create a bean similar to the following:
 ----
 ====
 
-Also, `org.springframework.ldap.test.unboundid.LdapTestUtils` provide methods to programmatically work with an embedded LDAP server.
+`infra.ldap.test.unboundid.LdapTestUtils` 也提供在代码中操作嵌入式服务器的方法。

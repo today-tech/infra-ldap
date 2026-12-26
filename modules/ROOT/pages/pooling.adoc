@@ -1,212 +1,212 @@
 [[pooling]]
-= Pooling Support
+= 连接池支持
 
-Pooling LDAP connections helps mitigate the overhead of creating a new LDAP connection for each LDAP interaction. While https://java.sun.com/products/jndi/tutorial/ldap/connect/pool.html[Java LDAP pooling support] exists, it is limited in its configuration options and features, such as connection validation and pool maintenance. Spring LDAP provides support for detailed pool configuration on a per-`ContextSource` basis.
+池化 LDAP 连接可以减少反复建立连接的开销。https://java.sun.com/products/jndi/tutorial/ldap/connect/pool.html[Java 原生 LDAP 连接池]的配置能力有限，例如连接验证和池维护。INFRA LDAP 支持按 `ContextSource` 配置连接池。
 
-Pooling support is provided by supplying a `<ldap:pooling />` child element to the `<ldap:context-source />` element in the application context configuration. Read-only and read-write `DirContext` objects are pooled separately (if `anonymous-read-only` is specified). https://commons.apache.org/pool/index.html[Jakarta Commons-Pool] is used to provide the underlying pool implementation.
+在应用上下文配置的 `<ldap:context-source />` 中添加 `<ldap:pooling />` 即可启用池化。只读和读写的 `DirContext` 分开管理。
 
 [[dircontext-validation]]
-== `DirContext` Validation
+== `DirContext` 验证
 
-Validation of pooled connections is the primary motivation for using a custom pooling library versus the JDK-provided LDAP pooling functionality. Validation allows pooled `DirContext` connections to be checked to ensure that they are still properly connected and configured when checking them out of the pool, checking them into the pool, or while they are idle in the pool.
+与 JDK 原生 LDAP 连接池相比，自定义连接池的一项重要优势是可以在借出、归还或空闲时验证连接是否仍可用。
 
-If connection validation is configured, pooled connections are validated by using `DefaultDirContextValidator`.
-`DefaultDirContextValidator` does a `DirContext.search(String, String, SearchControls)`, with an empty name, a filter of `"objectclass=*"`, and `SearchControls` set to limit a single result with the only the `objectclass` attribute and a 500ms timeout. If the returned `NamingEnumeration` has results, the `DirContext` passes validation. If no results are returned or an exception is thrown, the `DirContext` fails validation.
-The default settings should work with no configuration changes on most LDAP servers and provide the fastest way to validate the `DirContext`.
-If you need customization, you can do so by using the validation configuration attributes, described in xref:pooling.adoc#pool-configuration[Pool Configuration].
+启用连接验证后，`DefaultDirContextValidator` 会检查池中的连接。
+它调用 `DirContext.search(String, String, SearchControls)`，使用空名称和 `objectclass=*` 过滤器，仅返回一条结果和 `objectclass` 属性，超时为 500 毫秒。有结果即通过验证；无结果或抛出异常则验证失败。
+这些默认设置适用于大多数 LDAP 服务器，通常无需调整。
+如需自定义验证方式，请参阅 xref:pooling.adoc#pool-configuration[连接池配置]中的验证属性。
 
-NOTE: Connections are automatically invalidated if they throw an exception that is considered non-transient. For example, if a `DirContext` instance throws a `javax.naming.CommunicationException`, it is interpreted as a non-transient error and the instance is automatically invalidated, without the overhead of an additional `testOnReturn` operation. The exceptions that are interpreted as non-transient are configured by using the `nonTransientExceptions` property of the `PoolingContextSource`.
+NOTE: 连接抛出非瞬时异常时会自动失效。例如 `DirContext` 抛出 `javax.naming.CommunicationException` 后，无需再执行 `testOnReturn` 检查就会废弃该连接。通过 `PoolingContextSource` 的 `nonTransientExceptions` 属性配置这些异常类型。
 
 [[pool-configuration]]
-== Pool Configuration
-The following attributes are available on the `<ldap:pooling />` element for configuration of the DirContext pool:
+== 连接池配置
+`<ldap:pooling />` 支持以下 `DirContext` 池配置：
 
 [cols="1,1,4a"]
-.Pooling Configuration Attributes
+.连接池配置属性
 |===
-| Attribute | Default | Description
+| 属性 | 默认值 | 说明
 
 | `max-active`
 | `8`
-|  The maximum number of active connections of each type (read-only or read-write) that can be allocated from this pool at the same time. You can use a non-positive number for no limit.
+|  每种类型（只读或读写）可同时分配的活动连接数上限。非正数表示无限制。
 
 | `max-total`
 | `-1`
-|  The overall maximum number of active connections (for all types) that can be allocated from this pool at the same time. You can use a non-positive number for no limit.
+|  所有类型可同时分配的活动连接总数上限。非正数表示无限制。
 
 | `max-idle`
 | `8`
-|  The maximum number of active connections of each type (read-only or read-write) that can remain idle in the pool without extra connections being released. You can use a non-positive number for no limit.
+|  每种类型可保留的最大空闲连接数，超出上限的连接会被释放。非正数表示无限制。
 
 | `min-idle`
 | `0`
-|  The minimum number of active connections of each type (read-only or read-write) that can remain idle in the pool without extra connections being created. You can use zero (the default) to create none.
+|  每种类型需要保留的最小空闲连接数。`0` 表示不要求补充空闲连接。
 
 | `max-wait`
 | `-1`
-|  The maximum number of milliseconds that the pool waits (when no connections are available) for a connection to be returned before throwing an exception. You can use a non-positive number to wait indefinitely.
+|  池中无可用连接时，等待连接归还的最长时间，单位为毫秒。非正数表示无限等待。
 
 | `when-exhausted`
 | `BLOCK`
-|  Specifies the behavior when the pool is exhausted.
+|  连接池耗尽时的处理方式。
 
-*  The `FAIL` option throws `NoSuchElementException` when the pool is exhausted.
-*  The `BLOCK` option waits until a new object is available. If `max-wait` is positive and no new object is available after the `max-wait` time expires, `NoSuchElementException` is thrown.
-*  The `GROW` option creates and returns a new object (essentially making `max-active` meaningless).
+* `FAIL`：直接抛出 `NoSuchElementException`。
+* `BLOCK`：等待可用对象。若 `max-wait` 为正数且超时后仍无可用对象，则抛出 `NoSuchElementException`。
+* `GROW`：创建并返回新对象，相当于不限制 `max-active`。
 
 
 | `test-on-borrow`
 | `false`
-|  Whether objects are validated before being borrowed from the pool. If the object fails to validate, it is dropped from the pool, and an attempt to borrow another is made.
+|  借出前是否验证。验证失败时丢弃该对象，并尝试借出另一个。
 
 | `test-on-return`
 | `false`
-|  Whether objects are validated before being returned to the pool.
+|  归还前是否验证对象。
 
 | `test-while-idle`
 | `false`
-|  Whether objects are validated by the idle object evictor (if any). If an object fails to validate, it is dropped from the pool.
+|  空闲对象清理线程是否验证对象。验证失败时将其移出池。
 
 | `eviction-run-interval-millis`
 | `-1`
-|  The number of milliseconds to sleep between runs of the idle object evictor thread. When non-positive, no idle object evictor thread is run.
+|  清理线程运行的间隔，单位为毫秒。非正数表示不启动清理线程。
 
 | `tests-per-eviction-run`
 | `3`
-|  The number of objects to examine during each run of the idle object evictor thread (if any).
+|  每轮清理检查的对象数。
 
 | `min-evictable-time-millis`
-| `1000 * 60 * 30` (30 minutes)
-|  The minimum amount of time an object may sit idle in the pool before it is eligible for eviction by the idle object evictor (if any).
+| `1000 * 60 * 30`（30 分钟）
+|  对象可被清理前必须空闲的最短时间。
 
 | `validation-query-base`
 | `LdapUtils.emptyName()`
-|  The search base to be used when validating connections. Used only if `test-on-borrow`, `test-on-return`, or `test-while-idle` is specified.
+|  验证连接时使用的搜索起点。仅在启用 `test-on-borrow`、`test-on-return` 或 `test-while-idle` 时使用。
 
 | `validation-query-filter`
 | `objectclass=*`
-|  The search filter to be used when validating connections. Used only if `test-on-borrow`, `test-on-return`, or `test-while-idle` is specified.
+|  验证连接时使用的搜索过滤器。仅在启用了连接验证时使用。
 
 | `validation-query-search-controls-ref`
-| `null`; default search control settings are described above.
-|  The ID of a `SearchControls` instance to be used when validating connections. Only used if `test-on-borrow`, `test-on-return`, or `test-while-idle` is specified.
+| `null`；默认搜索设置见上文。
+|  验证时使用的 `SearchControls` 实例 ID。仅在启用了连接验证时使用。
 
 | `non-transient-exceptions`
 | `javax.naming.CommunicationException`
-|  Comma-separated list of `Exception` classes. The listed exceptions are considered non-transient with regards to eager invalidation. Should any of the listed exceptions (or subclasses of them) be thrown by a call to a pooled `DirContext` instance, that object is automatically invalidated without any additional testOnReturn operation.
+|  以逗号分隔的 `Exception` 类型列表。池中 `DirContext` 抛出列表中的异常或其子类时立即失效，无需额外执行 `testOnReturn`。
 |===
 
 [[pool2-configuration]]
-== Pool2 Configuration
+== Pool2 连接池配置
 
-The following attributes are available on the `<ldap:pooling2 />` element for configuring the `DirContext` pool:
+`<ldap:pooling2 />` 支持以下 `DirContext` 池配置：
 
 [cols="1,1,4a"]
-.Pooling Configuration Attributes
+.Pool2 连接池配置属性
 |===
-| Attribute | Default | Description
+| 属性 | 默认值 | 说明
 
 | `max-total`
 | `-1`
-|  The overall maximum number of active connections (for all types) that can be allocated from this pool at the same time. You can use a non-positive number for no limit.
+|  所有类型可同时分配的活动连接总数上限。非正数表示无限制。
 
 | `max-total-per-key`
 | `8`
-| The limit on the number of object instances allocated by the pool (checked out or idle), per key. When the limit is reached, the sub-pool is exhausted. A negative value indicates no limit.
+|  每个键可分配的对象数上限，包含已借出和空闲对象。达到上限后，该子池耗尽；负数表示无限制。
 
 | `max-idle-per-key`
 | `8`
-|  The maximum number of active connections of each type (read-only or read-write) that can remain idle in the pool, without extra connections being released. A negative value indicates no limit.
+|  每种类型可保留的最大空闲连接数。负数表示无限制。
 
 | `min-idle-per-key`
 | `0`
-|  The minimum number of active connections of each type (read-only or read-write) that can remain idle in the pool, without extra connections being created. You can use zero (the default) to create none.
+|  每种类型需要保留的最小空闲连接数。`0` 表示不要求补充空闲连接。
 
 | `max-wait`
 | `-1`
-|  The maximum number of milliseconds that the pool waits (when there are no available connections) for a connection to be returned before throwing an exception. You can use a non-positive number to wait indefinitely.
+|  池耗尽时等待连接归还的最长时间，单位为毫秒。非正数表示无限等待。
 
 | `block-when-exhausted`
 | `true`
-|  Whether to wait until a new object is available. If max-wait is positive, a `NoSuchElementException` is thrown if no new object is available after the `maxWait` time expires.
+|  池耗尽时是否等待新对象。`max-wait` 为正数且等待超时后，抛出 `NoSuchElementException`。
 
 | `test-on-create`
 | `false`
-|  Whether objects are validated before borrowing. If the object fails to validate, then borrowing fails.
+|  是否在新建对象时执行验证。验证失败则无法借出该对象。
 
 | `test-on-borrow`
 | `false`
-|  The indicator for whether objects are validated before being borrowed from the pool. If the object fails to validate, it is dropped from the pool, and an attempt to borrow another is made.
+|  借出前是否验证。验证失败时丢弃该对象，并尝试借出另一个。
 
 | `test-on-return`
 | `false`
-|  The indicator for whether objects are validated before being returned to the pool.
+|  归还前是否验证对象。
 
 | `test-while-idle`
 | `false`
-|  The indicator for whether objects are validated by the idle object evictor (if any). If an object fails to validate, it is dropped from the pool.
+|  空闲对象清理线程是否验证对象。验证失败时将其移出池。
 
 | `eviction-run-interval-millis`
 | `-1`
-|  The number of milliseconds to sleep between runs of the idle object evictor thread. When non-positive, no idle object evictor thread is run.
+|  清理线程运行的间隔，单位为毫秒。非正数表示不启动清理线程。
 
 | `tests-per-eviction-run`
 | `3`
-|  The number of objects to examine during each run of the idle object evictor thread (if any).
+|  每轮清理检查的对象数。
 
 | `min-evictable-time-millis`
-| `1000 * 60 * 30` (30 minutes)
-|  The minimum amount of time an object may sit idle in the pool before it is eligible for eviction by the idle object evictor (if any).
+| `1000 * 60 * 30`（30 分钟）
+|  对象可被清理前必须空闲的最短时间。
 
 | `soft-min-evictable-time-millis`
 | `-1`
-|  The minimum amount of time an object may sit idle in the pool before it is eligible for eviction by the idle object evictor, with the extra condition that at least the minimum number of object instances per key remain in the pool. This setting is overridden by `min-evictable-time-millis` if it is set to a positive value.
+|  在每个键保留最少空闲对象数的前提下，对象可被清理前必须空闲的最短时间。若 `min-evictable-time-millis` 为正数，以其为准。
 
 | `eviction-policy-class`
 | `org.apache.commons.pool2.impl.DefaultEvictionPolicy`
-|  The eviction policy implementation that is used by this pool. The pool tries to load the class by using the thread context class loader. If that fails, the pool tries to load the class by using the class loader that loaded this class.
+|  池使用的清理策略实现类。先尝试用线程上下文类加载器加载，再使用加载池类的类加载器。
 
 | `fairness`
 | `false`
-|  The pool serves threads that are waiting to borrow connections fairly. `true` means that waiting threads are served as if waiting in a FIFO queue.
+|  是否公平地处理等待连接的线程。`true` 表示按请求先后顺序分配。
 
 | `jmx-enable`
 | `true`
-|  JMX is enabled with the platform MBean server for the pool.
+|  是否通过平台 MBean 服务器为连接池启用 JMX。
 
 | `jmx-name-base`
 | `null`
-|  The JMX name base that is used as part of the name assigned to JMX enabled pools.
+|  启用 JMX 时用于构造名称的基础字符串。
 
 | `jmx-name-prefix`
 | `pool`
-|  The JMX name prefix that is used as part of the name assigned to JMX enabled pools.
+|  启用 JMX 时用于构造名称的前缀。
 
 | `lifo`
 | `true`
-|  The indicator for whether the pool has LIFO (last in, first out) behavior with respect to idle objects or as a FIFO (first in, first out) queue. LIFO always returns the most recently used object from the pool, while FIFO always returns the oldest object in the idle object pool
+|  空闲对象是否按后进先出（LIFO）顺序借出。设为 `false` 则按先进先出（FIFO）顺序借出。
 
 | `validation-query-base`
 | `LdapUtils.emptyPath()`
-|  The base DN to use for validation searches.
+|  用于验证查询的基础 DN。
 
 | `validation-query-filter`
 | `objectclass=*`
-|  The filter to use for validation queries.
+|  用于验证查询的过滤器。
 
 | `validation-query-search-controls-ref`
-| `null`; default search control settings are described above.
-|  The ID of a `SearchControls` instance to be used when validating connections. Used only if `test-on-borrow`, `test-on-return`, or `test-while-idle` is specified
+| `null`；默认搜索设置见上文。
+|  验证时使用的 `SearchControls` 实例 ID。仅在启用了连接验证时使用。
 
 | `non-transient-exceptions`
 | `javax.naming.CommunicationException`
-|  Comma-separated list of `Exception` classes. The listed exceptions are considered non-transient with regards to eager invalidation. Should any of the listed exceptions (or subclasses of them) be thrown by a call to a pooled `DirContext` instance, that object is automatically invalidated without any additional testOnReturn operation.
+|  以逗号分隔的 `Exception` 类型列表。池中 `DirContext` 抛出列表中的异常或其子类时立即失效，无需额外执行 `testOnReturn`。
 |===
 
 [[configuration]]
-== Configuration
+== 配置示例
 
-Configuring pooling requires adding an `<ldap:pooling>` element nested in the `<ldap:context-source>` element, as follows:
+在 `<ldap:context-source>` 中嵌套 `<ldap:pooling>` 即可配置连接池：
 
 ====
 [source,xml]
@@ -223,12 +223,12 @@ Configuring pooling requires adding an `<ldap:pooling>` element nested in the `<
 ----
 ====
 
-In a real-world situation, you would probably configure the pool options and enable connection validation. The preceding example demonstrates the general idea.
+在实际应用中，通常还需要调整池参数并启用连接验证。
 
 [[validation-configuration]]
-=== Validation Configuration
+=== 配置连接验证
 
-The following example tests each `DirContext` before it is passed to the client application and tests `DirContext` objects that have been sitting idle in the pool:
+以下示例在 `DirContext` 借出前以及空闲期间进行验证：
 
 ====
 [source,xml]
@@ -248,14 +248,14 @@ The following example tests each `DirContext` before it is passed to the client 
 ====
 
 [[known-issues]]
-== Known Issues
+== 已知问题
 
-This section describes issues that sometimes arise when people use Spring LDAP. At present, it covers the following issues:
+使用 INFRA LDAP 连接池时，请留意以下限制：
 
-* xref:pooling.adoc#spring-ldap-known-issues-custom-authentication[Custom Authentication]
+* xref:pooling.adoc#infra-ldap-known-issues-custom-authentication[自定义认证]
 
-[[spring-ldap-known-issues-custom-authentication]]
-=== Custom Authentication
+[[infra-ldap-known-issues-custom-authentication]]
+=== 自定义认证
 
-The `PoolingContextSource` assumes that all `DirContext` objects retrieved from `ContextSource.getReadOnlyContext()` have the same environment and, likewise, that all `DirContext` objects retrieved from `ContextSource.getReadWriteContext()` have the same environment. This means that wrapping an `LdapContextSource` configured with an `AuthenticationSource` in a `PoolingContextSource` does not function as expected. The pool would be populated by using the credentials of the first user, and, unless new connections were needed, subsequent context requests would not be filled for the user specified by the `AuthenticationSource` for the requesting thread.
+`PoolingContextSource` 假定通过 `getReadOnlyContext()` 获得的上下文环境相同，通过 `getReadWriteContext()` 获得的读写上下文也是如此。因此，不能用它包装依赖 `AuthenticationSource` 为不同用户提供不同凭据的 `LdapContextSource`。池会使用首位用户的凭据建立连接，后续线程可能借到使用该凭据的连接。
 

@@ -2,7 +2,7 @@ package sample;
 
 import org.junit.jupiter.api.Test;
 
-import org.springframework.core.Ordered;
+import infra.core.Ordered;
 
 public class TheTests {
 	@Test

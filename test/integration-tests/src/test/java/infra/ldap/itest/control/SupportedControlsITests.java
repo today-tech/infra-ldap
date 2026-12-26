@@ -1,0 +1,84 @@
+/*
+ * Copyright 2006-present the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// Modifications Copyright 2026 - present the TODAY authors.
+
+package infra.ldap.itest.control;
+
+import java.util.Arrays;
+import java.util.HashSet;
+
+import javax.naming.Name;
+
+import org.junit.jupiter.api.Test;
+
+import infra.beans.factory.annotation.Autowired;
+import infra.ldap.core.ContextMapper;
+import infra.ldap.core.DirContextAdapter;
+import infra.ldap.core.LdapTemplate;
+import infra.ldap.itest.AbstractLdapTemplateIntegrationTests;
+import infra.ldap.itest.NoAdTests;
+import infra.ldap.support.LdapUtils;
+import infra.test.context.ContextConfiguration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Provides tests that verify that the server supports certain controls.
+ *
+ * @author Ulrik Sandberg
+ */
+@ContextConfiguration(locations = { "/conf/rootContextSourceTestContext.xml" })
+public class SupportedControlsITests extends AbstractLdapTemplateIntegrationTests {
+
+	/** must use a context source that has no base set */
+	@Autowired
+	private LdapTemplate tested;
+
+	private static final String SUPPORTED_CONTROL = "supportedcontrol";
+
+	@Override
+	protected Name getRoot() {
+		return LdapUtils.newLdapName(base);
+	}
+
+	@Test
+	@NoAdTests
+	public void testExpectedControlsSupported() throws Exception {
+		/**
+		 * Maps the 'supportedcontrol' attribute to a string array.
+		 */
+		ContextMapper mapper = new ContextMapper() {
+
+			public Object mapFromContext(Object ctx) {
+				DirContextAdapter adapter = (DirContextAdapter) ctx;
+				return adapter.getStringAttributes(SUPPORTED_CONTROL);
+			}
+
+		};
+
+		String[] controls = (String[]) this.tested.lookup("", new String[] { SUPPORTED_CONTROL }, mapper);
+		System.out.println(Arrays.toString(controls));
+
+		HashSet<String> controlsSet = new HashSet<>(Arrays.asList(controls));
+
+		assertThat(controlsSet.contains("1.3.6.1.4.1.4203.1.10.1")).as("Entry Change Notification LDAPv3 control,")
+			.isTrue();
+		assertThat(controlsSet.contains("1.3.6.1.4.1.4203.1.10.1")).as("Subentries Control,").isTrue();
+		assertThat(controlsSet.contains("2.16.840.1.113730.3.4.2")).as("Manage DSA IT LDAPv3 control,").isTrue();
+	}
+
+}

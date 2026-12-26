@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+// Modifications Copyright 2026 - present the TODAY authors.
+
 package s101;
 
 import java.io.File;
@@ -55,8 +57,8 @@ import org.gradle.api.logging.Logger;
 import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.SourceSetContainer;
 
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
+import infra.core.io.ClassPathResource;
+import infra.core.io.Resource;
 
 public class S101Configurer {
 	private static final Pattern VERSION = Pattern.compile("<local-project .* version=\"(.*?)\"");

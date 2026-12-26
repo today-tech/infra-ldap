@@ -1,0 +1,94 @@
+/*
+ * Copyright 2006-present the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// Modifications Copyright 2026 - present the TODAY authors.
+
+package infra.ldap.query;
+
+import infra.ldap.filter.EqualsFilter;
+import infra.ldap.filter.Filter;
+import infra.ldap.filter.GreaterThanOrEqualsFilter;
+import infra.ldap.filter.LessThanOrEqualsFilter;
+import infra.ldap.filter.LikeFilter;
+import infra.ldap.filter.NotFilter;
+import infra.ldap.filter.PresentFilter;
+import infra.ldap.filter.WhitespaceWildcardsFilter;
+
+/**
+ * @author Mattias Hellborg Arthursson
+ */
+class DefaultConditionCriteria implements ConditionCriteria {
+
+  private final AppendableContainerCriteria parent;
+
+  private final String attribute;
+
+  private boolean negated = false;
+
+  DefaultConditionCriteria(AppendableContainerCriteria parent, String attribute) {
+    this.parent = parent;
+    this.attribute = attribute;
+  }
+
+  @Override
+  public ContainerCriteria is(String value) {
+    return appendToParent(new EqualsFilter(this.attribute, value));
+  }
+
+  @Override
+  public ContainerCriteria gte(String value) {
+    return appendToParent(new GreaterThanOrEqualsFilter(this.attribute, value));
+  }
+
+  @Override
+  public ContainerCriteria lte(String value) {
+    return appendToParent(new LessThanOrEqualsFilter(this.attribute, value));
+  }
+
+  @Override
+  public ContainerCriteria like(String value) {
+    return appendToParent(new LikeFilter(this.attribute, value));
+  }
+
+  @Override
+  public ContainerCriteria whitespaceWildcardsLike(String value) {
+    return appendToParent(new WhitespaceWildcardsFilter(this.attribute, value));
+  }
+
+  @Override
+  public ContainerCriteria isPresent() {
+    return appendToParent(new PresentFilter(this.attribute));
+  }
+
+  private ContainerCriteria appendToParent(Filter filter) {
+    return this.parent.append(negateIfApplicable(filter));
+  }
+
+  private Filter negateIfApplicable(Filter myFilter) {
+    if (this.negated) {
+      return new NotFilter(myFilter);
+    }
+
+    return myFilter;
+  }
+
+  @Override
+  public DefaultConditionCriteria not() {
+    this.negated = !this.negated;
+    return this;
+  }
+
+}

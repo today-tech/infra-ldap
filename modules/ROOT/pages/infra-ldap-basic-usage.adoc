@@ -1,0 +1,367 @@
+[[infra-ldap-basic-usage]]
+= 基本用法
+:page-aliases: spring-ldap-basic-usage.adoc
+
+本节介绍 INFRA LDAP 的基本用法：
+
+* xref:infra-ldap-basic-usage.adoc#infra-ldap-basic-usage-search-lookup-attributesmapper[使用 `AttributesMapper` 搜索和查找]
+* xref:infra-ldap-basic-usage.adoc#basic-queries[构造 LDAP 查询]
+* xref:infra-ldap-basic-usage.adoc#ldap-names[动态构造 DN]
+* xref:infra-ldap-basic-usage.adoc#infra-ldap-basic-usage-examples[示例]
+* xref:infra-ldap-basic-usage.adoc#infra-ldap-basic-usage-binding-unbinding[绑定和解绑]
+* xref:infra-ldap-basic-usage.adoc#infra-ldap-basic-usage-updating[更新]
+
+[[infra-ldap-basic-usage-search-lookup-attributesmapper]]
+== 使用 `AttributesMapper` 搜索和查找
+
+下例通过 xref:attachment$api/java/infra/ldap/core/AttributesMapper.html[`AttributesMapper`] 返回所有人员的通用名称列表。
+
+.返回单个属性的 `AttributesMapper`
+====
+[source,java]
+[subs="verbatim,quotes"]
+----
+package com.example.repo;
+import static infra.ldap.query.LdapQueryBuilder.query;
+
+public class PersonRepoImpl implements PersonRepo {
+   private LdapClient ldapClient;
+
+   public void setLdapClient(LdapClient ldapClient) {
+      this.ldapClient = ldapClient;
+   }
+
+   public List<String> getAllPersonNames() {
+      return ldapClient.search()
+                .query(query().where("objectclass").is("person"))
+                .map(**(Attributes attrs) -> (String) attrs.get("cn").get()**).list();
+   }
+}
+----
+====
+
+示例中的 `AttributesMapper` 从 `Attributes` 读取指定的属性值。`LdapClient` 遍历匹配的条目，为每条结果调用映射器，并将结果收集到列表中返回。
+
+也可以让 `AttributesMapper` 返回完整的 `Person` 对象：
+
+.返回 `Person` 对象的 `AttributesMapper`
+====
+[source,java]
+[subs="verbatim,quotes"]
+----
+package com.example.repo;
+import static infra.ldap.query.LdapQueryBuilder.query;
+
+public class PersonRepoImpl implements PersonRepo {
+   private LdapClient ldapClient;
+   ...
+   **private class PersonAttributesMapper implements AttributesMapper<Person> {
+      public Person mapFromAttributes(Attributes attrs) throws NamingException {
+         Person person = new Person();
+         person.setFullName((String)attrs.get("cn").get());
+         person.setLastName((String)attrs.get("sn").get());
+         person.setDescription((String)attrs.get("description").get());
+         return person;
+      }
+   }**
+
+   public List<Person> getAllPersons() {
+      return ldapClient.search()
+            .query(query().where("objectclass").is("person"))
+            .map(new PersonAttributesMapper()).list();
+   }
+}
+----
+====
+
+LDAP 通过可分辨名称（DN）唯一标识条目。
+已知条目的 DN 时，可以直接获取该条目，无需搜索。
+Java LDAP 将这种操作称为查找（`lookup`）。下面查找一个 `Person`：
+
+.查找并返回 `Person` 对象
+====
+[source,java]
+----
+package com.example.repo;
+
+public class PersonRepoImpl implements PersonRepo {
+   private LdapClient ldapClient;
+   ...
+   public Person findPerson(String dn) {
+      return ldapClient.search().name(dn).map(new PersonAttributesMapper()).single();
+   }
+}
+----
+====
+
+此示例按指定 DN 查找条目，并将查到的属性传给 `AttributesMapper`，最终得到一个 `Person` 对象。
+
+[[basic-queries]]
+== 构造 LDAP 查询
+
+LDAP 搜索涉及以下参数：
+
+* 基础路径：在 LDAP 树中的搜索起点。
+* 搜索范围：在 LDAP 树中搜索的深度。
+* 要返回的属性。
+* 搜索过滤器：筛选搜索范围内的条目。
+
+INFRA LDAP 提供 xref:attachment$api/java/infra/ldap/query/LdapQueryBuilder.html[`LdapQueryBuilder`]，可以通过流式 API 构造查询。
+
+假设需要从基础 DN `dc=261consulting,dc=com` 开始搜索，只返回 `cn` 和 `sn` 属性。
+过滤器为 `(&(objectclass=person)(sn=?))`，其中 `?` 由 `lastName` 参数替代。
+使用 `LdapQueryBuilder` 的示例如下：
+
+.动态构造搜索过滤器
+====
+[source,java]
+[subs="verbatim,quotes"]
+----
+package com.example.repo;
+**import static infra.ldap.query.LdapQueryBuilder.query;**
+
+public class PersonRepoImpl implements PersonRepo {
+   private LdapClient ldapClient;
+   ...
+   public List<String> getPersonNamesByLastName(String lastName) {
+
+      **LdapQuery query = query()
+         .base("dc=261consulting,dc=com")
+         .attributes("cn", "sn")
+         .where("objectclass").is("person")
+         .and("sn").is(lastName);**
+
+      return ldapClient.search().query(**query**)
+            .map((Attributes attrs) -> (String) attrs.get("cn").get()).single();
+   }
+}
+----
+====
+
+NOTE: `LdapQueryBuilder` 及其相关类除了简化复杂搜索参数的构造，也会对过滤条件中的特殊字符进行转义，避免用户输入被解释为过滤器语法。
+
+NOTE: `LdapClient` 提供多个搜索重载。大多数情况下，建议使用接受 `LdapQuery` 的方法。
+
+NOTE: `AttributesMapper` 只是处理查询结果的回调接口之一。其他方式请参阅 xref:dirobjectfactory.adoc[使用 `DirContextAdapter` 简化属性访问和修改]。
+
+更多用法请参阅 xref:query-builder-advanced.adoc[高级 LDAP 查询]。
+
+[[ldap-names]]
+== 动态构造 DN
+
+Java 的标准 DN 实现 https://docs.oracle.com/javase/6/docs/api/javax/naming/ldap/LdapName.html[`LdapName`] 能够解析 DN，但也有一些不足：
+
+* `LdapName` 可变，不太适合表示标识。
+* 动态构造或修改 DN 较繁琐。
+  按索引或名称提取组件也不够方便。
+* 不少操作抛出受检异常，即使应用无法恢复，也要处理或声明这些异常。
+
+INFRA LDAP 提供 xref:attachment$api/java/infra/ldap/support/LdapNameBuilder.html[`LdapNameBuilder`] 简化构造 DN，
+并通过 xref:attachment$api/java/infra/ldap/support/LdapUtils.html[`LdapUtils`] 提供 `LdapName` 工具方法。
+
+[[infra-ldap-basic-usage-examples]]
+=== 示例
+
+以下示例演示前几节介绍的工具。
+首先使用 `LdapNameBuilder` 动态构造 `LdapName`：
+
+.通过 `LdapNameBuilder` 动态构造 `LdapName`
+====
+[source,java,subs="verbatim,quotes"]
+----
+package com.example.repo;
+import infra.ldap.support.LdapNameBuilder;
+import javax.naming.Name;
+
+public class PersonRepoImpl implements PersonRepo {
+  public static final String BASE_DN = "dc=example,dc=com";
+
+  protected Name buildDn(Person p) {
+    **return LdapNameBuilder.newInstance(BASE_DN)
+      .add("c", p.getCountry())
+      .add("ou", p.getCompany())
+      .add("cn", p.getFullname())
+      .build();**
+  }
+  ...
+}
+----
+====
+
+假设 `Person` 具有以下属性：
+
+|===
+| 属性名 | 属性值
+
+| `country`
+| Sweden
+
+| `company`
+| Some Company
+
+| `fullname`
+| Some Person
+|===
+
+上面的代码会生成以下 DN：
+
+====
+[source]
+----
+cn=Some Person, ou=Some Company, c=Sweden, dc=example, dc=com
+----
+====
+
+下面使用 `LdapUtils` 从 DN 提取值：
+
+.使用 `LdapUtils` 从 DN 提取值
+====
+[source,java]
+[subs="verbatim,quotes"]
+----
+package com.example.repo;
+import infra.ldap.support.LdapNameBuilder;
+import javax.naming.Name;
+public class PersonRepoImpl implements PersonRepo {
+...
+  protected Person buildPerson(Name dn, Attributes attrs) {
+    Person person = new Person();
+    person.setCountry(**LdapUtils.getStringValue(dn, "c")**);
+    person.setCompany(**LdapUtils.getStringValue(dn, "ou")**);
+    person.setFullname(**LdapUtils.getStringValue(dn, "cn")**);
+    // Populate rest of person object using attributes.
+
+    return person;
+  }
+}
+----
+====
+
+Java 1.4 及以前没有公开的 DN 实现，因此 Spring LDAP 1.x 提供了 `DistinguishedName`。
+该实现在 Spring LDAP 2.0 中弃用。现在请使用 `LdapName` 和前文介绍的工具。
+
+[[infra-ldap-basic-usage-binding-unbinding]]
+== 绑定和解绑
+
+本节介绍添加和删除数据。如何更新请参阅 xref:infra-ldap-basic-usage.adoc#infra-ldap-basic-usage-updating[更新]。
+
+[[basic-binding-data]]
+=== 添加数据
+
+Java LDAP 将新增数据称为绑定。请注意，这与 LDAP 协议中用于认证的 Bind 不同。
+JNDI 的绑定实际上执行 LDAP Add，将指定 DN 和一组属性关联成一个新条目。
+下面使用 `LdapClient` 添加数据：
+
+.使用 `Attributes` 添加数据
+====
+[source,java]
+[subs="verbatim,quotes"]
+----
+package com.example.repo;
+
+public class PersonRepoImpl implements PersonRepo {
+   private LdapClient ldapClient;
+   ...
+   public void create(Person p) {
+      Name dn = buildDn(p);
+      **ldapClient.bind(dn).attributes(buildAttributes(p)).execute();**
+   }
+
+   private Attributes buildAttributes(Person p) {
+      Attributes attrs = new BasicAttributes();
+      BasicAttribute ocattr = new BasicAttribute("objectclass");
+      ocattr.add("top");
+      ocattr.add("person");
+      attrs.put(ocattr);
+      attrs.put("cn", "Some Person");
+      attrs.put("sn", "Person");
+      return attrs;
+   }
+}
+----
+====
+
+手动构造属性适用于不少场景，也可以用 xref:dirobjectfactory.adoc[`DirContextAdapter`] 简化绑定。
+
+
+[[removing-data]]
+=== 删除数据
+
+Java LDAP 把删除数据称为解绑。
+JNDI 的解绑执行 LDAP Delete，从目录树移除指定 DN 的条目。
+下面使用 `LdapClient` 删除数据：
+
+.删除数据
+====
+[source,java]
+[subs="verbatim,quotes"]
+----
+package com.example.repo;
+
+public class PersonRepoImpl implements PersonRepo {
+   private LdapClient ldapClient;
+   ...
+   public void delete(Person p) {
+      Name dn = buildDn(p);
+      **ldapClient.unbind(dn).execute();**
+   }
+}
+----
+====
+
+[[infra-ldap-basic-usage-updating]]
+== 更新
+
+Java LDAP 支持通过 `rebind` 或 `modifyAttributes` 修改数据。
+
+
+[[updating-by-using-rebind]]
+=== 使用 `rebind` 更新
+
+`rebind` 相当于先 `unbind` 再 `bind`，会替换条目。
+以下是 `rebind` 示例：
+
+.使用 `rebind` 修改数据
+====
+[source,java]
+[subs="verbatim,quotes"]
+----
+package com.example.repo;
+
+public class PersonRepoImpl implements PersonRepo {
+   private LdapClient ldapClient;
+   ...
+   public void update(Person p) {
+      Name dn = buildDn(p);
+      **ldapTemplate.bind(dn).attributes(buildAttributes(p)).replaceExisting(true).execute();**
+   }
+}
+----
+====
+
+[[modify-modifyAttributes]]
+=== 使用 `modifyAttributes` 更新
+
+`modifyAttributes` 接受明确的属性修改数组，并将这些修改应用于指定条目：
+
+.使用 `modifyAttributes` 修改数据
+====
+[source,java]
+[subs="verbatim,quotes"]
+----
+package com.example.repo;
+
+public class PersonRepoImpl implements PersonRepo {
+   private LdapClient ldapClient;
+   ...
+   public void updateDescription(Person p) {
+      Name dn = buildDn(p);
+      Attribute attr = new BasicAttribute("description", p.getDescription())
+      ModificationItem item = new ModificationItem(DirContext.REPLACE_ATTRIBUTE, attr);
+      **ldapTemplate.modify().name(dn).attributes(item).execute();**
+   }
+}
+----
+====
+
+手动构造 `Attributes` 和 `ModificationItem` 数组比较繁琐。可以使用 xref:dirobjectfactory.adoc[`DirContextAdapter`] 简化操作。

@@ -24,8 +24,8 @@ import java.io.IOException;
 import java.util.Comparator;
 
 import org.apache.directory.shared.ldap.util.StringTools;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import infra.logging.Logger;
+import infra.logging.LoggerFactory;
 
 /**
  * Class to serialize the Array data.

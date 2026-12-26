@@ -1,0 +1,173 @@
+/*
+ * Copyright 2006-present the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// Modifications Copyright 2026 - present the TODAY authors.
+
+package infra.ldap.itest;
+
+import javax.naming.NamingException;
+import javax.naming.directory.DirContext;
+
+import org.junit.jupiter.api.Test;
+
+import infra.beans.factory.annotation.Autowired;
+import infra.dao.IncorrectResultSizeDataAccessException;
+import infra.ldap.AuthenticationException;
+import infra.ldap.core.AuthenticatedLdapEntryContextCallback;
+import infra.ldap.core.CollectingAuthenticationErrorCallback;
+import infra.ldap.core.DirContextAdapter;
+import infra.ldap.core.DirContextOperations;
+import infra.ldap.core.LdapEntryIdentification;
+import infra.ldap.core.LdapTemplate;
+import infra.ldap.core.support.LookupAttemptingCallback;
+import infra.ldap.filter.AndFilter;
+import infra.ldap.filter.EqualsFilter;
+import infra.ldap.query.LdapQueryBuilder;
+import infra.test.context.ContextConfiguration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+
+/**
+ * Tests the authenticate methods of LdapTemplate.
+ *
+ * @author Mattias Hellborg Arthursson
+ * @author Ulrik Sandberg
+ */
+@ContextConfiguration(locations = { "/conf/ldapTemplateTestContext.xml" })
+public class LdapTemplateAuthenticationITests extends AbstractLdapTemplateIntegrationTests {
+
+	@Autowired
+	private LdapTemplate tested;
+
+	@Test
+	@NoAdTests
+	public void testAuthenticate() {
+		AndFilter filter = new AndFilter();
+		filter.and(new EqualsFilter("objectclass", "person")).and(new EqualsFilter("uid", "some.person3"));
+		assertThat(this.tested.authenticate("", filter.toString(), "password")).isTrue();
+	}
+
+	@Test
+	@NoAdTests
+	public void testAuthenticateWithLdapQuery() {
+		AndFilter filter = new AndFilter();
+		filter.and(new EqualsFilter("objectclass", "person")).and(new EqualsFilter("uid", "some.person3"));
+		this.tested.authenticate(
+				LdapQueryBuilder.query().where("objectclass").is("person").and("uid").is("some.person3"), "password");
+	}
+
+	@Test
+	@NoAdTests
+	public void testAuthenticateWithInvalidPassword() {
+		AndFilter filter = new AndFilter();
+		filter.and(new EqualsFilter("objectclass", "person")).and(new EqualsFilter("uid", "some.person3"));
+		assertThat(this.tested.authenticate("", filter.toString(), "invalidpassword")).isFalse();
+	}
+
+	@Test
+	@NoAdTests
+	public void testAuthenticateWithLdapQueryAndInvalidPassword() {
+		AndFilter filter = new AndFilter();
+		filter.and(new EqualsFilter("objectclass", "person")).and(new EqualsFilter("uid", "some.person3"));
+		assertThatExceptionOfType(AuthenticationException.class).isThrownBy(() -> this.tested.authenticate(
+				LdapQueryBuilder.query().where("objectclass").is("person").and("uid").is("some.person3"),
+				"invalidpassword"));
+	}
+
+	@Test
+	@NoAdTests
+	public void testAuthenticateWithLookupOperationPerformedOnAuthenticatedContext() {
+		AndFilter filter = new AndFilter();
+		filter.and(new EqualsFilter("objectclass", "person")).and(new EqualsFilter("uid", "some.person3"));
+		AuthenticatedLdapEntryContextCallback contextCallback = new AuthenticatedLdapEntryContextCallback() {
+			public void executeWithContext(DirContext ctx, LdapEntryIdentification ldapEntryIdentification) {
+				try {
+					DirContextAdapter adapter = (DirContextAdapter) ctx.lookup(ldapEntryIdentification.getRelativeDn());
+					assertThat(adapter.getStringAttribute("cn")).isEqualTo("Some Person3");
+				}
+				catch (NamingException ex) {
+					throw new RuntimeException("Failed to lookup " + ldapEntryIdentification.getRelativeDn(), ex);
+				}
+			}
+		};
+		assertThat(this.tested.authenticate("", filter.toString(), "password", contextCallback)).isTrue();
+	}
+
+	@Test
+	@NoAdTests
+	public void testAuthenticateWithLdapQueryAndMapper() {
+		DirContextOperations ctx = this.tested.authenticate(
+				LdapQueryBuilder.query().where("objectclass").is("person").and("uid").is("some.person3"), "password",
+				new LookupAttemptingCallback());
+
+		assertThat(ctx).isNotNull();
+		assertThat(ctx.getStringAttribute("uid")).isEqualTo("some.person3");
+	}
+
+	@Test
+	@NoAdTests
+	public void testAuthenticateWithLdapQueryAndMapperAndInvalidPassword() {
+		assertThatExceptionOfType(AuthenticationException.class).isThrownBy(() -> this.tested.authenticate(
+				LdapQueryBuilder.query().where("objectclass").is("person").and("uid").is("some.person3"),
+				"invalidpassword", new LookupAttemptingCallback()));
+	}
+
+	@Test
+	@NoAdTests
+	public void testAuthenticateWithInvalidPasswordAndCollectedException() {
+		AndFilter filter = new AndFilter();
+		filter.and(new EqualsFilter("objectclass", "person")).and(new EqualsFilter("uid", "some.person3"));
+		final CollectingAuthenticationErrorCallback errorCallback = new CollectingAuthenticationErrorCallback();
+		assertThat(this.tested.authenticate("", filter.toString(), "invalidpassword", errorCallback)).isFalse();
+		final Exception error = errorCallback.getError();
+		assertThat(error).as("collected error should not be null").isNotNull();
+		assertThat(error instanceof AuthenticationException)
+			.as("expected infra.ldap.AuthenticationException")
+			.isTrue();
+		assertThat(error.getCause() instanceof javax.naming.AuthenticationException)
+			.as("expected javax.naming.AuthenticationException")
+			.isTrue();
+	}
+
+	@Test
+	@NoAdTests
+	public void testAuthenticateWithFilterThatDoesNotMatchAnything() {
+		AndFilter filter = new AndFilter();
+		filter.and(new EqualsFilter("objectclass", "person"))
+			.and(new EqualsFilter("uid", "some.person.that.isnt.there"));
+		assertThat(this.tested.authenticate("", filter.toString(), "password")).isFalse();
+	}
+
+	@Test
+	@NoAdTests
+	public void testAuthenticateWithFilterThatMatchesSeveralEntries() {
+		AndFilter filter = new AndFilter();
+		filter.and(new EqualsFilter("objectclass", "person")).and(new EqualsFilter("cn", "Some Person"));
+		assertThatExceptionOfType(IncorrectResultSizeDataAccessException.class)
+			.isThrownBy(() -> this.tested.authenticate("", filter.toString(), "password"));
+	}
+
+	@Test
+	@NoAdTests
+	public void testLookupAttemptingCallback() {
+		AndFilter filter = new AndFilter();
+		filter.and(new EqualsFilter("objectclass", "person")).and(new EqualsFilter("uid", "some.person3"));
+		LookupAttemptingCallback callback = new LookupAttemptingCallback();
+		assertThat(this.tested.authenticate("", filter.encode(), "password", callback)).isTrue();
+	}
+
+}

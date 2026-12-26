@@ -1,7 +1,7 @@
-apply plugin: 'io.spring.convention.spring-module'
+apply plugin: 'infra.convention.module'
 
 dependencies {
-	api platform('org.springframework.boot:spring-boot-dependencies:3.2.2')
-	testImplementation "org.junit.jupiter:junit-jupiter-api"
-	testImplementation "org.junit.jupiter:junit-jupiter-engine"
+	optional "cn.infra-tech:infra-core:$infraVersion"
+	testImplementation 'org.junit.jupiter:junit-jupiter:6.1.0'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher:6.1.0'
 }

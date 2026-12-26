@@ -15,7 +15,7 @@
     </ldap:transaction-manager>
 
 	<bean name="dummyDao"
-		class="org.springframework.ldap.itest.transaction.compensating.manager.LdapDummyDaoImpl">
+		class="infra.ldap.itest.transaction.compensating.manager.LdapDummyDaoImpl">
 		<property name="ldapTemplate" ref="ldapTemplate" />
 	</bean>
 

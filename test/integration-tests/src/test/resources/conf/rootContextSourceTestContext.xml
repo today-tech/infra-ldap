@@ -7,7 +7,7 @@
 
 
 	<bean id="ldapTemplate"
-		class="org.springframework.ldap.core.LdapTemplate">
+		class="infra.ldap.core.LdapTemplate">
 		<constructor-arg ref="contextSource" />
 	</bean>
 
@@ -16,7 +16,7 @@
                          password="${password}"/>
 
     <beans profile="default">
-        <bean id="embeddedLdapServer" class="org.springframework.ldap.test.EmbeddedLdapServerFactoryBean">
+        <bean id="embeddedLdapServer" class="infra.ldap.test.EmbeddedLdapServerFactoryBean">
             <property name="partitionName" value="example"/>
             <property name="partitionSuffix" value="${base}" />
             <property name="port" value="1888" />

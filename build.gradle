@@ -1,118 +1,71 @@
-buildscript {
-    repositories {
-        gradlePluginPortal()
-        mavenCentral()
-    }
-    dependencies {
-        classpath "com.github.ben-manes:gradle-versions-plugin:0.54.0"
-        classpath "io.spring.gradle:dependency-management-plugin:1.1.7"
-        classpath "org.jfrog.buildinfo:build-info-extractor-gradle:6.0.4"
-        classpath 'org.hidetake:gradle-ssh-plugin:2.10.1'
-        classpath 'io.codearte.gradle.nexus:gradle-nexus-staging-plugin:0.30.0'
-        classpath "io.spring.javaformat:spring-javaformat-gradle-plugin:$springJavaformatVersion"
-    }
-}
+import infra.publishing.PublishingType
 
 plugins {
-    id 'io.spring.antora.generate-antora-yml' version '0.0.1'
-    id 'org.antora' version '1.0.0'
+  id 'infra.convention.root'
+  id 'infra.convention.docs'
+  id 'cn.infra-tech.maven-central-publishing'
+  id 'io.spring.antora.generate-antora-yml' version '0.0.1'
+  id 'org.antora' version '1.0.0'
 }
-
-apply plugin: 'io.spring.convention.root'
-apply plugin: 'io.spring.convention.docs'
-apply plugin: 'io.spring.javaformat'
-apply plugin: 'io.spring.security.release'
-apply plugin: 's101'
 
 node {
-    version = "24.15.0"
+  version = "24.15.0"
 }
 
-group = "org.springframework.ldap"
-description = "Spring LDAP"
+group = "cn.infra-tech"
+description = "INFRA LDAP"
 
-ext.coreModules = subprojects.findAll { p-> (!p.name.contains("test") && !p.name.contains("sample") && !p.name.contains("sandbox")) || p.name.contains("spring-ldap-test") }
-
-configure(subprojects - coreModules) {
-	tasks.findByPath("publishArtifacts")?.enabled = false
+mavenCentral {
+  publishingType = PublishingType.USER_MANAGED
 }
 
 nohttp {
-	source.exclude "buildSrc/build/**"
+  source.exclude '.codegraph/**', '.idea/**', '.run/**', '**/.gradle/**', '**/build/**', 'node_modules/**'
 }
 
 
 antora {
-    options = [clean: true, fetch: !project.gradle.startParameter.offline, stacktrace: true]
-    environment = [
-            'BUILD_REFNAME': 'HEAD',
-            'BUILD_VERSION': project.version,
-    ]
+  options = [clean: true, fetch: !project.gradle.startParameter.offline, stacktrace: true]
+}
+
+tasks.named('docsZip', Zip) {
+  dependsOn 'antora'
+  from(layout.buildDirectory.dir('site')) {
+    into 'reference'
+  }
 }
 
 tasks.register("syncAntoraAttachments", Sync) {
-    group = 'Documentation'
-    description = 'Syncs the Antora attachments'
-    from project.provider( { project.tasks.api.outputs } )
-    into project.layout.buildDirectory.dir('generated-antora-resources/modules/ROOT/assets/attachments/api/java')
+  group = 'Documentation'
+  description = 'Syncs the Antora attachments'
+  from project.provider({ project.tasks.api.outputs })
+  into project.layout.buildDirectory.dir('generated-antora-resources/modules/ROOT/assets/attachments/api/java')
 }
 
 tasks.named("generateAntoraYml") {
-    asciidocAttributes = project.provider( {
-        return  [
-            'project-version': project.version,
-            'spring-core-version': '6.1.6'
-        ]
-    } )
+  asciidocAttributes = project.provider({
+    return [
+        'project-version'    : project.version,
+        'infra-version': project(':infra-ldap-dependencies').infraVersion()
+    ]
+  })
 }
 
 tasks.register("generateAntoraResources") {
-    dependsOn 'generateAntoraYml', 'syncAntoraAttachments'
-}
-
-springRelease {
-    repositoryOwner = "spring-projects"
-    repositoryName = "spring-ldap"
-    weekOfMonth = 2
-    dayOfWeek = 4
-    referenceDocUrl = "https://docs.spring.io/spring-ldap/reference/{version}/index.html"
-    apiDocUrl = "https://docs.spring.io/spring-ldap/reference/{version}/api/java/index.html"
-    replaceSnapshotVersionInReferenceDocUrl = true
-}
-
-s101 {
-	configurationDirectory = project.file("etc/s101")
-}
-
-develocity {
-    buildScan {
-        termsOfUseUrl = 'https://gradle.com/help/legal-terms-of-use'
-        termsOfUseAgree = 'yes'
-    }
+  dependsOn 'generateAntoraYml', 'syncAntoraAttachments'
 }
 
 allprojects {
-        if (!['spring-ldap-bom', 'spring-security-docs'].contains(project.name)) {
-                apply plugin: 'io.spring.javaformat'
-		apply plugin: 'checkstyle'
 
-		pluginManager.withPlugin("io.spring.convention.checkstyle", { plugin ->
-                        configure(plugin) {
-                                dependencies {
-                                        checkstyle "io.spring.javaformat:spring-javaformat-checkstyle:$springJavaformatVersion"
-                                }
-                                checkstyle {
-                                        toolVersion = '8.34'
-                                }
-                        }
-                })
+  if (it.hasProperty("skipDocs")) {
+    it.afterEvaluate {
+      it.getTasks().matching(task -> {
+        return JavaBasePlugin.DOCUMENTATION_GROUP == task.getGroup()
+            || "distribution" == task.getGroup()
+      }).forEach(task -> task.setEnabled(false))
+    }
+  }
 
-                if (project.name.contains('sample')) {
-                        tasks.whenTaskAdded { task ->
-                                if (task.name.contains('format') || task.name.contains('checkFormat') || task.name.contains('checkstyle')) {
-                                        task.enabled = false
-                                }
-                        }
-                }
-        }
+  apply plugin: 'infra.convention.repository'
+
 }

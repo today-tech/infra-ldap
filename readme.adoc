@@ -1,90 +1,75 @@
-link:https://gitter.im/spring-projects/spring-ldap[image:https://badges.gitter.im/spring-projects/spring-ldap.svg[Join the chat]]
-link:https://github.com/spring-projects/spring-ldap/actions/workflows/continuous-integration-workflow.yml[image:https://github.com/spring-projects/spring-ldap/actions/workflows/continuous-integration-workflow.yml/badge.svg[Build Status]]
-link:https://ge.spring.io/scans?search.rootProjectNames=spring-ldap[image:https://img.shields.io/badge/Revved%20up%20by-Develocity-06A0CE?logo=Gradle&labelColor=02303A[Revved up by Develocity]]
+= INFRA LDAP
 
-= Spring LDAP
+INFRA LDAP 是面向 TODAY Infrastructure 的 Java LDAP 库，由 https://infra-tech.cn[Infra Tech] 维护，基于 https://github.com/spring-projects/spring-ldap[Spring LDAP] 开发。
 
-Spring LDAP is a library to simplify LDAP programming in Java, built on the same
-principles as Spring Jdbc. 
+`LdapTemplate` 封装了创建上下文、遍历 `NamingEnumeration`、处理异常和释放资源等操作。与 `JdbcTemplate` 类似，它让你把精力集中在业务逻辑上：指定查询的 DN 和过滤器、在目录条目与领域对象之间转换，以及绑定、修改或解绑条目。
 
-The LdapTemplate class encapsulates all the plumbing work involved in traditional LDAP 
-programming, such as creating, looping through NamingEnumerations, handling Exceptions
-and cleaning up resources. This leaves the programmer to handle the important stuff - 
-where to find data (DNs and Filters) and what to do with it (map to and from domain
-objects, bind, modify, unbind, etc.), in the same way that JdbcTemplate relieves the 
-programmer of all but the actual SQL and how the data maps to the domain model.
+INFRA LDAP 还将 `NamingException` 转换为非受检异常，并提供处理 LDAP 过滤器、路径和属性的工具。
 
-In addition to this, Spring LDAP provides Exception translation from NamingExceptions
-to an unchecked exception hierarchy, as well as several utilities for working with filters,
-LDAP paths and attributes.
+== 获取依赖
+核心库的坐标为 `cn.infra-tech:infra-ldap-core`。
+Maven 和 Gradle 示例请参阅 link:modules/ROOT/pages/getting-infra-ldap.adoc[获取 INFRA LDAP]。
 
-For detailed information on the project, please refer to the [reference documentation](https://docs.spring.io/spring-ldap/docs/current/reference/) and [javadocs](https://docs.spring.io/spring-ldap/docs/2.3.x/apidocs/).
-See [the changelog](https://github.com/spring-projects/spring-ldap/releases) for detailed information on changes in the latest version.
+== 文档
 
-== Code of Conduct
-This project adheres to the Contributor Covenant [code of conduct](CODE_OF_CONDUCT.adoc).
-By participating, you  are expected to uphold this code. Please report unacceptable behavior to spring-code-of-conduct@pivotal.io.
+请参阅 link:modules/ROOT/pages/index.adoc[参考文档]，也可以运行 `./gradlew api` 生成 Javadoc。
 
-== Downloading Artifacts
-See https://docs.spring.io/spring-ldap/reference/getting-spring-ldap.html[Getting Spring LDAP] for how to obtain Spring LDAP.
+== 从源码构建
 
-== Documentation
+INFRA LDAP 使用 https://gradle.org[Gradle] 构建。请在仓库根目录运行下列命令；Gradle Wrapper 会准备所需的 Gradle 版本。
 
-Be sure to read the https://docs.spring.io/spring-ldap/reference/[Spring LDAP Reference].
-Extensive JavaDoc for the Spring LDAP code is also available in the https://docs.spring.io/spring-ldap/site/docs/current/api/[Spring LDAP API Documentation].
+=== 环境要求
+安装 Git 和 JDK 25。
 
-You may also want to check out https://github.com/spring-projects/spring-ldap/releases[the change log for new features].
+将 `JAVA_HOME` 指向 JDK 安装目录。
 
-== Building from Source
-
-Spring LDAP uses a https://gradle.org[Gradle]-based build system.
-In the instructions below, https://vimeo.com/34436402[`./gradlew`] is invoked from the root of the source tree and serves as
-a cross-platform, self-contained bootstrap mechanism for the build.
-
-=== Prerequisites
-https://docs.github.com/en/get-started/quickstart/set-up-git[Git] and the https://www.oracle.com/java/technologies/downloads/#java17[JDK17 build].
-
-Be sure that your `JAVA_HOME` environment variable points to the `jdk-17` folder extracted from the JDK download.
-
-=== Check out sources
+=== 获取源码
 [indent=0]
 ----
-git clone git@github.com:spring-projects/spring-ldap.git
+git clone https://github.com/today-tech/infra-ldap.git
+cd infra-ldap
 ----
 
-=== Install all `spring-*.jar` into your local Maven repository.
+=== 安装到本地 Maven 仓库
 
 [indent=0]
 ----
 ./gradlew publishToMavenLocal
 ----
 
-=== Compile and test; build all JARs, distribution zips, and docs
+=== 编译、测试和打包
 
 [indent=0]
 ----
 ./gradlew build
 ----
 
-The reference docs are not currently included in the distribution zip.
-You can build the reference docs for this branch by running the following command:
+构建会将参考文档和 Javadoc 打包到 `build/distributions/`。如需单独生成当前分支的参考文档，请运行：
 
 ----
-./gradlew :spring-ldap-docs:antora
+./gradlew antora
 ----
 
-That command publishes the docs site to the `_docs/build/site_` directory.
-The https://github.com/spring-projects/spring-ldap/tree/docs-build[playbook branch] describes how to build the reference docs in detail.
+生成结果位于 `build/site/index.html`。运行 `./gradlew tasks` 可以查看其他任务。
 
-Discover more commands with `./gradlew tasks`.
+=== 验证和发布
 
-== Getting Support
-Check out the https://stackoverflow.com/questions/tagged/spring-ldap[Spring LDAP tags on Stack Overflow].
-https://spring.io/support[Commercial support] is available too.
+运行 `./gradlew :buildSrc:test test` 验证构建插件、三个库及进程内 LDAP 集成测试。AD、OpenLDAP 和 Sun ONE 的专用测试默认只编译代码，需要单独准备服务器和测试数据。
 
-== Contributing
-https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request[Pull requests] are welcome; see the https://github.com/spring-projects/spring-ldap/blob/main/CONTRIBUTING.adoc[contributor guidelines] for details.
+运行 `./gradlew publishAllPublicationsToLocalRepository` 可在 `build/publications/repos/` 检查三个库的 JAR、源码、Javadoc 和 POM。
+运行 `./gradlew publishToMavenCentral --dry-run` 可预览上传任务。
 
-== License
-Spring LDAP is Open Source software released under the
-https://www.apache.org/licenses/LICENSE-2.0.html[Apache 2.0 license].
+维护者可在 `today-tech/infra-ldap` 的 `main` 分支手动运行 `Publish INFRA LDAP` 工作流。输入的版本必须与 `gradle.properties` 一致。
+`maven-central` 环境使用 `SNAPSHOTS_USERNAME`、`SNAPSHOTS_TOKEN`、`MAVEN_GPG_PRIVATE_KEY` 和 `SIGNPWD` 四项 GitHub Secrets。需要指定签名子密钥时，还可设置 `SIGNID`。
+快照发布到 Maven Central Snapshots。发布正式版前，先将 `buildSrc/gradle.properties` 中的 `infraVersion` 更新为正式版。上传后在 Central Portal 确认发布。
+
+参考文档工作流自动验证文档构建。启用 GitHub Pages 的 GitHub Actions 部署方式后，可从 `main` 手动运行 `Reference documentation` 部署文档。
+
+== 获取支持
+请到 https://github.com/today-tech/infra-ldap/issues[INFRA LDAP 问题跟踪页]反馈问题。
+
+== 参与贡献
+欢迎提交 https://github.com/today-tech/infra-ldap/pulls[Pull Request]。
+
+== 许可证
+INFRA LDAP 使用 https://www.apache.org/licenses/LICENSE-2.0.html[Apache 2.0 许可证]开源。

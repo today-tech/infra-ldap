@@ -9,5 +9,5 @@
 
     <ldap:ldap-template />
 
-    <context:component-scan base-package="org.springframework.ldap.itest.config" />
+    <context:component-scan base-package="infra.ldap.itest.config" />
 </beans>

@@ -1,0 +1,119 @@
+/*
+ * Copyright 2006-present the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// Modifications Copyright 2026 - present the TODAY authors.
+
+package infra.ldap.query;
+
+import infra.ldap.core.ContextMapper;
+import infra.ldap.core.LdapOperations;
+import infra.ldap.filter.EqualsFilter;
+import infra.ldap.filter.GreaterThanOrEqualsFilter;
+import infra.ldap.filter.LessThanOrEqualsFilter;
+import infra.ldap.filter.LikeFilter;
+import infra.ldap.filter.NotFilter;
+import infra.ldap.filter.PresentFilter;
+import infra.ldap.filter.WhitespaceWildcardsFilter;
+
+/**
+ * Constructs a conditional LDAP filter based on the attribute specified in the previous
+ * builder step.
+ *
+ * @author Mattias Hellborg Arthursson
+ * @see LdapQueryBuilder#where(String)
+ * @see ContainerCriteria#and(String)
+ * @see ContainerCriteria#or(String)
+ */
+public interface ConditionCriteria {
+
+  /**
+   * Appends an {@link EqualsFilter}.
+   *
+   * @param value the value to compare with.
+   * @return an ContainerCriteria instance that can be used to continue append more
+   * criteria or as the LdapQuery instance to be used as instance to e.g.
+   * {@link LdapOperations#search(LdapQuery, ContextMapper)}.
+   * @see EqualsFilter
+   */
+  ContainerCriteria is(String value);
+
+  /**
+   * Appends an {@link GreaterThanOrEqualsFilter}.
+   *
+   * @param value the value to compare with.
+   * @return an ContainerCriteria instance that can be used to continue append more
+   * criteria or as the LdapQuery instance to be used as instance to e.g.
+   * {@link LdapOperations#search(LdapQuery, ContextMapper)}.
+   * @see GreaterThanOrEqualsFilter
+   */
+  ContainerCriteria gte(String value);
+
+  /**
+   * Appends a {@link LessThanOrEqualsFilter}.
+   *
+   * @param value the value to compare with.
+   * @return an ContainerCriteria instance that can be used to continue append more
+   * criteria or as the LdapQuery instance to be used as instance to e.g.
+   * {@link LdapOperations#search(LdapQuery, ContextMapper)}.
+   * @see LessThanOrEqualsFilter
+   */
+  ContainerCriteria lte(String value);
+
+  /**
+   * Appends a {@link LikeFilter}.
+   *
+   * @param value the value to compare with.
+   * @return an ContainerCriteria instance that can be used to continue append more
+   * criteria or as the LdapQuery instance to be used as instance to e.g.
+   * {@link LdapOperations#search(LdapQuery, ContextMapper)}.
+   * @see LikeFilter
+   */
+  ContainerCriteria like(String value);
+
+  /**
+   * Appends a {@link WhitespaceWildcardsFilter}.
+   *
+   * @param value the value to compare with.
+   * @return an ContainerCriteria instance that can be used to continue append more
+   * criteria or as the LdapQuery instance to be used as instance to e.g.
+   * {@link LdapOperations#search(LdapQuery, ContextMapper)}.
+   * @see WhitespaceWildcardsFilter
+   */
+  ContainerCriteria whitespaceWildcardsLike(String value);
+
+  /**
+   * Appends a {@link PresentFilter}.
+   *
+   * @return an ContainerCriteria instance that can be used to continue append more
+   * criteria or as the LdapQuery instance to be used as instance to e.g.
+   * {@link LdapOperations#search(LdapQuery, ContextMapper)}.
+   * @see PresentFilter
+   */
+  ContainerCriteria isPresent();
+
+  /**
+   * Negates the currently constructed operation. In effect this means that the
+   * resulting filter will be wrapped in a
+   * {@link NotFilter}.
+   *
+   * @return an ContainerCriteria instance that can be used to continue append more
+   * criteria or as the LdapQuery instance to be used as instance to e.g.
+   * {@link LdapOperations#search(LdapQuery, ContextMapper)}.
+   * @see NotFilter
+   */
+  ConditionCriteria not();
+
+}

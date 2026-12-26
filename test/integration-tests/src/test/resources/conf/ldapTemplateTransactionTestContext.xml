@@ -8,25 +8,25 @@
     <import resource="classpath:/conf/commonNoNamespaceContextSourceConfig.xml"/>
 
 	<bean id="transactedContextSource"
-		class="org.springframework.ldap.transaction.compensating.manager.TransactionAwareContextSourceProxy">
+		class="infra.ldap.transaction.compensating.manager.TransactionAwareContextSourceProxy">
 		<constructor-arg ref="contextSource" />
 	</bean>
 
 	<bean id="ldapTemplate"
-		class="org.springframework.ldap.core.LdapTemplate">
+		class="infra.ldap.core.LdapTemplate">
 		<constructor-arg ref="transactedContextSource" />
 	</bean>
 
 	<bean id="transactionManager"
-		class="org.springframework.ldap.transaction.compensating.manager.ContextSourceTransactionManager">
+		class="infra.ldap.transaction.compensating.manager.ContextSourceTransactionManager">
 		<property name="contextSource" ref="transactedContextSource" />
         <property name="renamingStrategy">
-            <bean class="org.springframework.ldap.transaction.compensating.support.DefaultTempEntryRenamingStrategy" />
+            <bean class="infra.ldap.transaction.compensating.support.DefaultTempEntryRenamingStrategy" />
         </property>
 	</bean>
 
 	<bean name="dummyDao"
-		class="org.springframework.ldap.itest.transaction.compensating.manager.LdapDummyDaoImpl">
+		class="infra.ldap.itest.transaction.compensating.manager.LdapDummyDaoImpl">
 		<property name="ldapTemplate" ref="ldapTemplate" />
 	</bean>
 

@@ -4,7 +4,7 @@
        xsi:schemaLocation="http://www.springframework.org/schema/beans
                            https://www.springframework.org/schema/beans/spring-beans.xsd">
 
-	<bean id="contextSource2" class="org.springframework.ldap.core.support.LdapContextSource" >
+	<bean id="contextSource2" class="infra.ldap.core.support.LdapContextSource" >
 		<property name="urls" value="ldap://127.0.0.1:389,ldap://127.0.0.2:389" />
 		<property name="userDn" value="cn=dummy" />
 		<property name="password" value="dummy" />

@@ -14,3 +14,5 @@
 ^\Q * limitations under the License.\E$
 ^\Q */\E$
 ^$
+^\Q// Modifications Copyright 2026 - present the TODAY authors.\E$
+^$
