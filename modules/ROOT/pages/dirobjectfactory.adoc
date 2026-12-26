@@ -232,7 +232,7 @@ LDAP 安全组常用 DN 作为属性值。DN 的相等性与字符串不同，�
 例如，`member` 已有 `cn=John Doe,ou=People`，此时调用 `ctx.addAttributeValue("member", "CN=John Doe, OU=People")`，
 尽管两个字符串表示同一 DN，这个属性仍会被视为有两个值。
 
-自 Spring LDAP 2.0 起，向属性修改方法传入 `javax.naming.Name` 时，`DirContextAdapter` 按 DN 的相等性计算变更。
+向属性修改方法传入 `javax.naming.Name` 时，`DirContextAdapter` 按 DN 的相等性计算变更。
 如果改用 `ctx.addAttributeValue("member", LdapUtils.newLdapName("CN=John Doe, OU=People"))`，则不会产生属性变更：
 
 .使用 `DirContextAdapter` 修改组成员

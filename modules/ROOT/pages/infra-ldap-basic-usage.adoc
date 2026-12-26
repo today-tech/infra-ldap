@@ -1,6 +1,5 @@
 [[infra-ldap-basic-usage]]
 = 基本用法
-:page-aliases: spring-ldap-basic-usage.adoc
 
 本节介绍 INFRA LDAP 的基本用法：
 
@@ -237,8 +236,7 @@ public class PersonRepoImpl implements PersonRepo {
 ----
 ====
 
-Java 1.4 及以前没有公开的 DN 实现，因此 Spring LDAP 1.x 提供了 `DistinguishedName`。
-该实现在 Spring LDAP 2.0 中弃用。现在请使用 `LdapName` 和前文介绍的工具。
+`DistinguishedName` 已弃用。请使用 JDK 的 `LdapName` 表示 DN，并用 `LdapNameBuilder` 构造 DN、用 `LdapUtils` 提取各部分的值。
 
 [[infra-ldap-basic-usage-binding-unbinding]]
 == 绑定和解绑

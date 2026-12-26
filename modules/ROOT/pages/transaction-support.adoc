@@ -9,7 +9,7 @@ LDAP 的常规操作不像关系数据库那样提供通用的事务接口。INF
 
 IMPORTANT: 客户端补偿不等同于服务器端事务。服务器不知道这些事务；如果连接中断，客户端可能无法执行回滚。
 
-NOTE: 补偿事务会增加额外操作。如果应用不会在一次事务里执行多个 LDAP 操作（例如先 `modifyAttributes` 再 `rebind`），也不需要与 JDBC 数据源同步，通常没有必要使用它。旧版 JDBC 集成见 xref:transaction-support.adoc#infra-ldap-jdbc-transaction-integration[JDBC 事务集成]。
+NOTE: 补偿事务会增加额外操作。如果应用无需在同一事务中执行多个 LDAP 操作（例如先 `modifyAttributes` 再 `rebind`），通常可以省略事务配置。
 
 [[configuration]]
 == 配置
@@ -54,7 +54,7 @@ NOTE: 此配置适用于大多数简单场景。若要在事务中创建或删�
 [[infra-ldap-jdbc-transaction-integration]]
 == JDBC 事务集成
 
-这项旧支持已在上游 Spring LDAP 4.0 中移除。
+`ContextSourceTransactionManager` 只管理 LDAP 补偿事务。INFRA LDAP 不提供同时管理 LDAP 和 JDBC 事务的 `ContextSourceAndDataSourceTransactionManager`。
 
 [[ldap-compensating-transactions-explained]]
 == LDAP 补偿事务的工作方式

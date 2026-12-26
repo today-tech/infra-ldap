@@ -1,9 +1,7 @@
 [[getting]]
 = 获取 INFRA LDAP
-:page-aliases: getting-spring-ldap.adoc
 
 INFRA LDAP 基于 TODAY Infrastructure，使用独立的 Maven 坐标。
-Spring Boot 的 `spring-boot-starter-ldap` 引入的是上游 Spring LDAP，不会安装 INFRA LDAP。
 
 == 从源码安装
 
