@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-java-gradle
       - run: ./gradlew --no-daemon --stacktrace antora
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: github.event_name == 'workflow_dispatch'
         with:
           path: build/site
