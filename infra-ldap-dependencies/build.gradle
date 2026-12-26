@@ -6,58 +6,64 @@ javaPlatform {
   allowDependencies()
 }
 
-def infraVersion() {
-  Properties properties = new Properties()
-  file("$rootDir/buildSrc/gradle.properties").withReader {
-    properties.load(it)
-  }
-  return properties['infraVersion']
+def buildVersions = new Properties()
+rootProject.file('buildSrc/gradle.properties').withReader {
+  buildVersions.load(it)
 }
 
-dependencies {
-  var version = infraVersion()
-  api(platform("cn.infra-tech:infra-bom:$version"))
-  api(platform("cn.infra-tech:infra-dependencies:$version"))
+ext {
+  infraVersion = buildVersions.infraVersion
+  apacheDsVersion = '1.5.5'
+  sharedLdapVersion = '0.9.15'
+  unboundIdVersion = '7.0.7'
+}
 
-  api platform(libs.io.micrometer.micrometer.bom)
-  api platform(libs.io.micrometer.micrometer.tracing.bom)
-  api platform(libs.org.junit.junit.bom)
-  api platform(libs.org.testcontainers.testcontainers.bom)
-  api platform(libs.org.mockito.mockito.bom)
-  api platform(libs.org.slf4j.slf4j.bom)
+def queryDslVersion = '5.1.0'
+def aspectjVersion = '1.9.27'
+
+dependencies {
+  api platform("cn.infra-tech:infra-bom:$infraVersion")
+  api platform("cn.infra-tech:infra-dependencies:$infraVersion")
+  api platform("io.micrometer:micrometer-bom:1.18.1")
+  api platform("io.micrometer:micrometer-tracing-bom:1.8.1")
+  api platform("org.junit:junit-bom:$buildVersions.junitVersion")
+  api platform("org.testcontainers:testcontainers-bom:2.0.5")
+  api platform("org.mockito:mockito-bom:$buildVersions.mockitoVersion")
+  api platform("org.slf4j:slf4j-bom:2.0.20")
+
   constraints {
-    api libs.com.querydsl.querydsl.core
-    api libs.com.querydsl.querydsl.apt
-    api libs.commons.pool.commons.pool
-    api libs.org.apache.commons.commons.pool2
-    api libs.com.google.code.typica.typica
-    api libs.com.unboundid.unboundid.ldapsdk
-    api libs.commons.codec.commons.codec
-    api libs.commons.cli.commons.cli
-    api libs.commons.lang.commons.lang
-    api libs.commons.logging.commons.logging
-    api libs.gsbase.gsbase
-    api libs.jdepend.jdepend
-    api libs.ldapsdk.ldapsdk
-    api libs.org.apache.directory.server.apacheds.core.entry
-    api libs.org.apache.directory.server.apacheds.core
-    api libs.org.apache.directory.server.apacheds.protocol.ldap
-    api libs.org.apache.directory.server.apacheds.protocol.shared
-    api libs.org.apache.directory.server.apacheds.server.jndi
-    api libs.org.apache.directory.shared.shared.ldap
-    api libs.org.aspectj.aspectjrt
-    api libs.org.aspectj.aspectjweaver
-    api libs.org.assertj.assertj.core
-    api libs.org.awaitility.awaitility
-    api libs.org.freemarker.freemarker
-    api libs.org.hibernate.hibernate.core.jakarta
-    api libs.org.hsqldb.hsqldb
+    api "com.querydsl:querydsl-core:$queryDslVersion"
+    api "com.querydsl:querydsl-apt:$queryDslVersion"
+    api "commons-pool:commons-pool:1.6"
+    api "org.apache.commons:commons-pool2:2.13.1"
+    api "com.google.code.typica:typica:1.7.2"
+    api "com.unboundid:unboundid-ldapsdk:$unboundIdVersion"
+    api "commons-codec:commons-codec:1.23.0"
+    api "commons-cli:commons-cli:1.10.0"
+    api "commons-lang:commons-lang:2.6"
+    api "commons-logging:commons-logging:1.4.0"
+    api "gsbase:gsbase:2.0.1"
+    api "jdepend:jdepend:2.9.1"
+    api "ldapsdk:ldapsdk:4.1"
+    api "org.apache.directory.server:apacheds-core-entry:$apacheDsVersion"
+    api "org.apache.directory.server:apacheds-core:$apacheDsVersion"
+    api "org.apache.directory.server:apacheds-protocol-ldap:$apacheDsVersion"
+    api "org.apache.directory.server:apacheds-protocol-shared:$apacheDsVersion"
+    api "org.apache.directory.server:apacheds-server-jndi:$apacheDsVersion"
+    api "org.apache.directory.shared:shared-ldap:$sharedLdapVersion"
+    api "org.aspectj:aspectjrt:$aspectjVersion"
+    api "org.aspectj:aspectjweaver:$aspectjVersion"
+    api "org.assertj:assertj-core:$buildVersions.assertjVersion"
+    api "org.awaitility:awaitility:4.2.2"
+    api "org.freemarker:freemarker:2.3.35"
+    api "org.hibernate:hibernate-core-jakarta:5.6.15.Final"
+    api "org.hsqldb:hsqldb:2.7.4"
     api "org.mockito:mockito-core"
     api "org.mockito:mockito-junit-jupiter"
     api "org.slf4j:jcl-over-slf4j"
     api "org.slf4j:log4j-over-slf4j"
     api "org.slf4j:slf4j-api"
     api "org.slf4j:slf4j-log4j12"
-    api libs.log4j.log4j
+    api "log4j:log4j:1.2.17"
   }
 }

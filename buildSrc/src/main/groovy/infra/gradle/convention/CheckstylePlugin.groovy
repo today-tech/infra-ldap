@@ -18,7 +18,6 @@ package infra.gradle.convention
 
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.plugins.JavaPlugin
 
 /**
@@ -36,9 +35,7 @@ class CheckstylePlugin implements Plugin<Project> {
 			def checkstyleDir = project.rootProject.file(CHECKSTYLE_DIR)
 			if (checkstyleDir.exists() && checkstyleDir.directory) {
 				project.getPluginManager().apply('checkstyle')
-				def libs = project.extensions.findByType(VersionCatalogsExtension)?.find('libs')?.orElse(null)
-				def checkstyle = libs?.findLibrary('io-spring-javaformat-checkstyle')?.orElse(null)
-				project.dependencies.add('checkstyle', checkstyle ?: 'io.spring.javaformat:spring-javaformat-checkstyle:0.0.48')
+				project.dependencies.add('checkstyle', 'io.spring.javaformat:spring-javaformat-checkstyle:0.0.48')
 
 				project.checkstyle {
 					configDirectory = checkstyleDir

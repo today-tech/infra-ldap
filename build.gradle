@@ -44,12 +44,13 @@ tasks.register("syncAntoraAttachments", Sync) {
 
 tasks.named("generateAntoraYml") {
   asciidocAttributes = project.provider({
+    def ldapDependencies = project(':infra-ldap-dependencies')
     return [
-        'project-version'           : project.version,
-        'infra-version'             : project(':infra-ldap-dependencies').infraVersion(),
-        'apacheds-version'          : libs.versions.org.apache.directory.server.get(),
-        'shared-ldap-version'       : libs.versions.org.apache.directory.shared.get(),
-        'unboundid-ldapsdk-version': libs.versions.com.unboundid.get()
+        'project-version'          : project.version,
+        'infra-version'            : ldapDependencies.infraVersion,
+        'apacheds-version'         : ldapDependencies.apacheDsVersion,
+        'shared-ldap-version'      : ldapDependencies.sharedLdapVersion,
+        'unboundid-ldapsdk-version': ldapDependencies.unboundIdVersion
     ]
   })
 }
