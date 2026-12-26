@@ -27,7 +27,7 @@ dependencies {
   api platform("io.micrometer:micrometer-tracing-bom:1.6.5")
   api platform("org.junit:junit-bom:6.1.0")
   api platform("org.mockito:mockito-bom:5.23.0")
-  api platform("org.slf4j:slf4j-bom:2.0.18")
+  api platform("org.slf4j:slf4j-bom:2.0.20")
   constraints {
     api "com.querydsl:querydsl-core:$queryDslVersion"
     api "com.querydsl:querydsl-apt:$queryDslVersion"
