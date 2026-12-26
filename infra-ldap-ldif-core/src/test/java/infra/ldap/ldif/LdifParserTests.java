@@ -49,6 +49,7 @@ import static org.assertj.core.api.Assertions.fail;
  * @author Keith Barlow
  *
  */
+@SuppressWarnings("deprecation")
 public class LdifParserTests {
 
   private static Logger log = LoggerFactory.getLogger(LdifParserTests.class);
@@ -92,7 +93,7 @@ public class LdifParserTests {
       while (this.parser.hasMoreRecords()) {
         try {
           attributes = this.parser.getRecord();
-          log.info("attributes:\n" + attributes);
+          log.info("attributes:\n{}", attributes);
           if (attributes != null) {
             assertThat(attributes.getDN() != null).isTrue();
             assertThat(attributes.get("objectclass") != null).isTrue();
@@ -106,10 +107,10 @@ public class LdifParserTests {
           }
         }
 
-        log.debug("hasMoreRecords: " + this.parser.hasMoreRecords());
+        log.debug("hasMoreRecords: {}", this.parser.hasMoreRecords());
       }
 
-      log.info("record count: " + count);
+      log.info("record count: {}", count);
       // assertThat(count == 8).as("An incorrect number of records were
       // parsed.").isTrue();
 

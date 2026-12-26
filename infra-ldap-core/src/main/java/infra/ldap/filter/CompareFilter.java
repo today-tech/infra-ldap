@@ -18,6 +18,8 @@
 
 package infra.ldap.filter;
 
+import org.jspecify.annotations.Nullable;
+
 import infra.ldap.support.LdapEncoder;
 
 /**
@@ -28,8 +30,6 @@ import infra.ldap.support.LdapEncoder;
 public abstract class CompareFilter extends AbstractFilter {
 
   private final String attribute;
-
-  private final String value;
 
   private final String encodedValue;
 
@@ -46,30 +46,31 @@ public abstract class CompareFilter extends AbstractFilter {
   }
 
   /**
-   * Construct a filter, specifying the comparison {@code operator} as well as the
-   * already-encoded value
+   * Construct a filter, encoding the value automatically.
    *
    * @param attribute the attribute name
    * @param operator the comparison operator; for example, {@code =}, {@code ~=}
+   * @param value the value to encode
+   * @throws IllegalArgumentException if the attribute is not a valid RFC 4512 attribute description
    */
   protected CompareFilter(String attribute, String operator, String value) {
-    this.attribute = attribute;
-    this.value = value;
+    this.attribute = AttributeDescriptions.validate(attribute);
     this.encodedValue = encodeValue(value);
     this.operator = operator;
   }
 
   /**
    * Construct a filter, specifying the comparison {@code operator} as well as the
-   * already-encoded value
+   * already-encoded value.
    *
    * @param attribute the attribute name
    * @param operator the comparison operator; for example, {@code =}, {@code ~=}
+   * @param value the original string, or {@code null} for a binary value
    * @param encodedValue the already-encoded value
+   * @throws IllegalArgumentException if the attribute is not a valid RFC 4512 attribute description
    */
-  protected CompareFilter(String attribute, String operator, String value, String encodedValue) {
-    this.attribute = attribute;
-    this.value = value;
+  protected CompareFilter(String attribute, String operator, @Nullable String value, String encodedValue) {
+    this.attribute = AttributeDescriptions.validate(attribute);
     this.encodedValue = encodedValue;
     this.operator = operator;
   }
@@ -109,13 +110,13 @@ public abstract class CompareFilter extends AbstractFilter {
     if (!this.attribute.equals(that.attribute)) {
       return false;
     }
-    return this.value.equals(that.value);
+    return this.encodedValue.equals(that.encodedValue);
   }
 
   @Override
   public int hashCode() {
     int result = this.attribute.hashCode();
-    result = 31 * result + this.value.hashCode();
+    result = 31 * result + this.encodedValue.hashCode();
     return result;
   }
 

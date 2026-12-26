@@ -21,6 +21,8 @@ package infra.ldap.query;
 import infra.ldap.filter.Filter;
 
 /**
+ * A {@link ContainerCriteria} that filters can be appended to.
+ *
  * @author Mattias Hellborg Arthursson
  */
 interface AppendableContainerCriteria extends ContainerCriteria {

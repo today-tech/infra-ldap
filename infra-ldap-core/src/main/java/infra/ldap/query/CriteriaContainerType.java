@@ -25,6 +25,8 @@ import infra.ldap.filter.BinaryLogicalFilter;
 import infra.ldap.filter.OrFilter;
 
 /**
+ * The type of logical filter used to combine criteria in a container.
+ *
  * @author Mattias Hellborg Arthursson
  */
 enum CriteriaContainerType {

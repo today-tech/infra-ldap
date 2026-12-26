@@ -40,7 +40,7 @@ public final class NameAwareAttributes implements Attributes, Iterable<NameAware
   private Map<String, NameAwareAttribute> attributes = new HashMap<>();
 
   /**
-   * Create an empty instance
+   * Create an empty instance.
    */
   public NameAwareAttributes() {
 
@@ -87,7 +87,7 @@ public final class NameAwareAttributes implements Attributes, Iterable<NameAware
   }
 
   /**
-   * @inheritDoc
+   * {@inheritDoc}
    */
   @Override
   public Iterator<NameAwareAttribute> iterator() {
@@ -113,7 +113,7 @@ public final class NameAwareAttributes implements Attributes, Iterable<NameAware
   }
 
   @Override
-  public Attribute remove(String attrID) {
+  public @Nullable Attribute remove(String attrID) {
     Assert.hasLength(attrID, "Attribute ID must not be empty");
     return this.attributes.remove(attrID.toLowerCase(Locale.ROOT));
   }

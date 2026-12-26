@@ -24,8 +24,10 @@ import javax.naming.directory.Attribute;
  * Interface defining the required methods for AttributeValidationPolicies.
  *
  * @author Keith Barlow
- *
+ * @deprecated in favor of {@link infra.ldap.ldif.parser.StrictLdifParser},
+ * which does not need it
  */
+@Deprecated(since = "1.0")
 public interface AttributeValidationPolicy {
 
   /**

@@ -30,8 +30,8 @@ import infra.transaction.compensating.CompensatingTransactionOperationExecutor;
 
 /**
  * A {@link CompensatingTransactionOperationExecutor} to manage a bind operation. Performs
- * a bind in {@link #performOperation()}, a corresponding unbind in {@link #rollback()},
- * and nothing in {@link #commit()}.
+ * a bind in {@link #performOperation()}, a corresponding to unbind in
+ * {@link #rollback()}, and nothing in {@link #commit()}.
  *
  * @author Mattias Hellborg Arthursson
  */
@@ -69,7 +69,7 @@ public class BindOperationExecutor implements CompensatingTransactionOperationEx
   /*
    * (non-Javadoc)
    *
-   * @see infra.ldap.support.transaction.
+   * @see infra.transaction.compensating.
    * CompensatingTransactionOperationExecutor#rollback()
    */
   public void rollback() {
@@ -77,14 +77,14 @@ public class BindOperationExecutor implements CompensatingTransactionOperationEx
       this.ldapOperations.unbind(this.dn);
     }
     catch (Exception ex) {
-      log.warn("Failed to rollback, dn:" + this.dn.toString(), ex);
+      log.warn("Failed to rollback, dn:{}", this.dn, ex);
     }
   }
 
   /*
    * (non-Javadoc)
    *
-   * @see infra.ldap.support.transaction.
+   * @see infra.transaction.compensating.
    * CompensatingTransactionOperationExecutor#commit()
    */
   public void commit() {
@@ -94,7 +94,7 @@ public class BindOperationExecutor implements CompensatingTransactionOperationEx
   /*
    * (non-Javadoc)
    *
-   * @see infra.ldap.support.transaction.
+   * @see infra.transaction.compensating.
    * CompensatingTransactionOperationExecutor#performOperation()
    */
   public void performOperation() {

@@ -104,7 +104,9 @@ public final class LdapQueryBuilder implements LdapQuery {
    * any non-filter values after it specifies a filter.
    *
    * @return a new instance.
+   * @deprecated Please use {@code withQuery} instead
    */
+  @Deprecated
   public static LdapQueryBuilder fromQuery(LdapQuery query) {
     LdapQueryBuilder builder = new LdapQueryBuilder();
     builder.rootContainer = new DefaultContainerCriteria(builder).append(query.filter());
@@ -113,6 +115,7 @@ public final class LdapQueryBuilder implements LdapQuery {
     setIfNonNull(builder::countLimit, query.countLimit());
     setIfNonNull(builder::searchScope, query.searchScope());
     setIfNonNull(builder::timeLimit, query.timeLimit());
+    builder.isFilterStarted = true;
     return builder;
   }
 
@@ -120,6 +123,25 @@ public final class LdapQueryBuilder implements LdapQuery {
     if (value != null) {
       consumer.accept(value);
     }
+  }
+
+  /**
+   * Construct a new {@link LdapQueryBuilder} based on an existing {@link LdapQuery}.
+   * All fields are copied except for the {@link Filter}.
+   *
+   * <p>
+   * Note that all filter invariants are still enforced; an application cannot specify
+   * any non-filter values after it specifies a filter.
+   * @return a new instance.
+   */
+  public static LdapQueryBuilder withQuery(LdapQuery query) {
+    LdapQueryBuilder builder = new LdapQueryBuilder();
+    builder.base(query.base());
+    setIfNonNull(builder::attributes, query.attributes());
+    setIfNonNull(builder::countLimit, query.countLimit());
+    setIfNonNull(builder::searchScope, query.searchScope());
+    setIfNonNull(builder::timeLimit, query.timeLimit());
+    return builder;
   }
 
   /**
@@ -194,9 +216,12 @@ public final class LdapQueryBuilder implements LdapQuery {
    * Start specifying the filter conditions in this query.
    *
    * @param attribute The attribute that the first part of the filter should test
-   * against.
+   * against. Values are escaped, but the attribute name is only validated as an RFC
+   * 4512 attribute description, so it should not come from untrusted input.
    * @return A ConditionCriteria instance for specifying the compare operation.
    * @throws IllegalStateException if a filter has already been specified.
+   * @throws IllegalArgumentException when the condition is specified, if the attribute
+   * is not a valid attribute description.
    */
   public ConditionCriteria where(String attribute) {
     DefaultContainerCriteria rootContainer = initRootContainer();
@@ -298,6 +323,14 @@ public final class LdapQueryBuilder implements LdapQuery {
       throw new IllegalStateException("No filter conditions have been specified");
     }
     return this.rootContainer.filter();
+  }
+
+  /**
+   * Get the filter.
+   * @return the filter, {@code null} if there isn't one specified
+   */
+  public @Nullable Filter filterOrNull() {
+    return (this.rootContainer != null) ? filter() : null;
   }
 
 }

@@ -21,7 +21,6 @@ package infra.ldap.core;
 import org.jspecify.annotations.Nullable;
 import infra.dao.support.DataAccessUtils;
 
-import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -45,7 +44,7 @@ import infra.ldap.query.LdapQuery;
 import infra.ldap.query.LdapQueryBuilder;
 
 /**
- * An LDAP Client
+ * An LDAP Client.
  *
  * @author Josh Cummings
  * @author Andrey Litvitski
@@ -189,7 +188,7 @@ public interface LdapClient {
   }
 
   /**
-   * Create an instance of {@link LdapClient}
+   * Create an instance of {@link LdapClient}.
    *
    * @param contextSource the {@link ContextSource} for all requests
    * @see #withContextSource
@@ -199,7 +198,7 @@ public interface LdapClient {
   }
 
   /**
-   * Create an instance of {@link LdapClient}
+   * Create an instance of {@link LdapClient}.
    *
    * @param ldap the {@link LdapTemplate} to base this client off of
    * @see #withContextSource
@@ -224,7 +223,7 @@ public interface LdapClient {
   interface Builder {
 
     /**
-     * Use this {@link ContextSource}
+     * Use this {@link ContextSource}.
      *
      * @return the {@link Builder} for further customizations
      */
@@ -268,6 +267,17 @@ public interface LdapClient {
     Builder ignoreSizeLimitExceededException(boolean ignore);
 
     /**
+     * Post-process every {@link DirContextAdapter} this client constructs with this
+     * {@link Consumer}. This post-processor will process the
+     * {@link DirContextAdapter} after any other post-processors that were also
+     * registered and before any {@link ContextMapper} or {@link AttributesMapper} is
+     * invoked.
+     * @param postProcessor the {@link Consumer} to apply
+     * @return the {@link Builder} for further customizations
+     */
+    Builder dirContextPostProcessor(Consumer<DirContextAdapter> postProcessor);
+
+    /**
      * Apply the given {@code Consumer} to this builder instance.
      * <p>
      * This can be useful for applying pre-packaged customizations.
@@ -294,7 +304,7 @@ public interface LdapClient {
   interface ListSpec {
 
     /**
-     * Return the entry's children as a list of mapped results
+     * Return the entry's children as a list of mapped results.
      *
      * @param mapper the {@link NameClassPairMapper} strategy to mapping each search
      * result
@@ -320,7 +330,7 @@ public interface LdapClient {
   interface ListBindingsSpec {
 
     /**
-     * Return the entry's children as a list of mapped results
+     * Return the entry's children as a list of mapped results.
      *
      * @param mapper the {@link NameClassPairMapper} strategy to mapping each search
      * result
@@ -329,7 +339,7 @@ public interface LdapClient {
     <T> List<T> toList(NameClassPairMapper<T> mapper);
 
     /**
-     * Return the entry's children as a list of mapped results
+     * Return the entry's children as a list of mapped results.
      *
      * @param mapper the {@link ContextMapper} strategy to mapping each search result
      * @return the entry's children or an empty list
@@ -573,7 +583,7 @@ public interface LdapClient {
   interface AuthenticateSpec {
 
     /**
-     * The query to authenticate
+     * The query to authenticate.
      *
      * @param query the query to authenticate
      * @return the {@link AuthenticateSpec} for further configuration
@@ -581,7 +591,7 @@ public interface LdapClient {
     AuthenticateSpec query(LdapQuery query);
 
     /**
-     * The password to use
+     * The password to use.
      *
      * @param password the password to use
      * @return the {@link AuthenticateSpec} for further configuration
@@ -589,8 +599,7 @@ public interface LdapClient {
     AuthenticateSpec password(String password);
 
     /**
-     * Authenticate the query against the provided password
-     *
+     * Authenticate the query against the provided password.
      * @throws AuthenticationException if authentication
      * fails or the query returns no results
      */
@@ -647,7 +656,7 @@ public interface LdapClient {
     BindSpec replaceExisting(boolean replaceExisting);
 
     /**
-     * Bind the name, object, and attributes together
+     * Bind the name, object, and attributes together.
      *
      * @throws NameAlreadyBoundException if {@code name} is already bound and
      * {@link #replaceExisting} is {@code false}
@@ -678,7 +687,7 @@ public interface LdapClient {
     ModifySpec name(Name name);
 
     /**
-     * The attribute modifications to apply to this entry
+     * The attribute modifications to apply to this entry.
      *
      * @param modifications the attribute modifications
      * @return the {@link ModifySpec} for further configuration
@@ -686,7 +695,7 @@ public interface LdapClient {
     ModifySpec attributes(ModificationItem... modifications);
 
     /**
-     * Modify the name and attributes for this entry
+     * Modify the name and attributes for this entry.
      */
     void execute();
 
@@ -698,7 +707,7 @@ public interface LdapClient {
   interface UnbindSpec {
 
     /**
-     * Delete all children related to this entry
+     * Delete all children related to this entry.
      *
      * @param recursive whether to delete all children as well
      * @return the {@link UnbindSpec} for further configuration
@@ -706,7 +715,7 @@ public interface LdapClient {
     UnbindSpec recursive(boolean recursive);
 
     /**
-     * Delete the entry
+     * Delete the entry.
      */
     void execute();
 
@@ -753,7 +762,7 @@ public interface LdapClient {
      *
      * @return the single result object (never {@code null})
      * @see #optional()
-     * @see DataAccessUtils#requiredSingleResult(Collection)
+     * @see DataAccessUtils#requiredSingleResult(java.util.Collection)
      */
     @SuppressWarnings("NullAway")
     default T single() {
@@ -765,7 +774,7 @@ public interface LdapClient {
      *
      * @return an Optional handle with a single result object or none
      * @see #single()
-     * @see DataAccessUtils#optionalResult(Collection)
+     * @see DataAccessUtils#optionalResult(java.util.Collection)
      */
     default Optional<T> optional() {
       return DataAccessUtils.optionalResult(list());

@@ -34,6 +34,8 @@ import infra.ldap.core.ContextSource;
 import infra.ldap.support.LdapUtils;
 
 /**
+ * Populates an LDAP directory from an LDIF resource on startup.
+ *
  * @author Mattias Hellborg Arthursson
  */
 public class LdifPopulator implements InitializingBean {

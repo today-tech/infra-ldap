@@ -20,7 +20,6 @@ package infra.ldap.control;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 import javax.naming.NamingException;
 import javax.naming.directory.DirContext;
@@ -35,6 +34,7 @@ import infra.ldap.transaction.compensating.manager.ContextSourceTransactionManag
 import infra.ldap.transaction.compensating.manager.TransactionAwareContextSourceProxy;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
+import infra.util.ObjectUtils;
 
 /**
  * A generic {@link DirContextProcessor} implementation for managing LDAP request and
@@ -71,12 +71,9 @@ public class ControlExchangeDirContextProcessor<S extends Control, T extends Con
 
   private ControlExchange<S, T> exchange;
 
-  private final Consumer<DirContext> noResultResponseControlHandler = (ctx) -> this.log
-          .debug("Failed to find " + this.exchange.getRequest().getID() + " response control");
-
   /**
    * Construct this {@link DirContextProcessor}, providing the {@link ControlExchange}
-   * to use
+   * to use.
    *
    * @param exchange the {@link ControlExchange} to use for managing request and
    * response controls
@@ -135,8 +132,8 @@ public class ControlExchangeDirContextProcessor<S extends Control, T extends Con
       throw new IllegalArgumentException("ctx must be of type LdapContext");
     }
     Control[] responseControls = ldap.getResponseControls();
-    if (responseControls == null || responseControls.length == 0) {
-      this.noResultResponseControlHandler.accept(ctx);
+    if (ObjectUtils.isEmpty(responseControls)) {
+      handleMissingResponseControl();
       return;
     }
     for (Control responseControl : responseControls) {
@@ -148,7 +145,7 @@ public class ControlExchangeDirContextProcessor<S extends Control, T extends Con
         return;
       }
     }
-    this.noResultResponseControlHandler.accept(ctx);
+    handleMissingResponseControl();
   }
 
   /**
@@ -161,6 +158,11 @@ public class ControlExchangeDirContextProcessor<S extends Control, T extends Con
    */
   public ControlExchange<S, T> getExchange() {
     return this.exchange;
+  }
+
+  private void handleMissingResponseControl() {
+    this.log.debug("Failed to find " + this.exchange.getRequest().getID() + " response control");
+    this.exchange = this.exchange.withoutResponse();
   }
 
 }

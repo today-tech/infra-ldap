@@ -78,7 +78,7 @@ public class DefaultDirContextValidator implements DirContextValidator {
   private static final int DEFAULT_TIME_LIMIT = 500;
 
   /**
-   * Logger for this class and sub-classes
+   * Logger for this class and sub-classes.
    */
   protected final Logger logger = LoggerFactory.getLogger(this.getClass());
 
@@ -118,6 +118,7 @@ public class DefaultDirContextValidator implements DirContextValidator {
   }
 
   /**
+   * Get the base name.
    * @return the baseName
    */
   public String getBase() {
@@ -125,6 +126,7 @@ public class DefaultDirContextValidator implements DirContextValidator {
   }
 
   /**
+   * Set the base name.
    * @param base the baseName to set
    */
   public void setBase(String base) {
@@ -132,6 +134,7 @@ public class DefaultDirContextValidator implements DirContextValidator {
   }
 
   /**
+   * Get the filter.
    * @return the filter
    */
   public String getFilter() {
@@ -139,6 +142,7 @@ public class DefaultDirContextValidator implements DirContextValidator {
   }
 
   /**
+   * Set the filter.
    * @param filter the filter to set
    */
   public void setFilter(String filter) {
@@ -150,6 +154,7 @@ public class DefaultDirContextValidator implements DirContextValidator {
   }
 
   /**
+   * Get the search controls.
    * @return the searchControls
    */
   public SearchControls getSearchControls() {
@@ -157,6 +162,7 @@ public class DefaultDirContextValidator implements DirContextValidator {
   }
 
   /**
+   * Set the search controls.
    * @param searchControls the searchControls to set
    */
   public void setSearchControls(SearchControls searchControls) {
@@ -168,9 +174,9 @@ public class DefaultDirContextValidator implements DirContextValidator {
   }
 
   /**
-   * @see DirContextValidator#validateDirContext(DirContextType,
-   * javax.naming.directory.DirContext)
+   * {@inheritDoc}
    */
+  @Override
   public boolean validateDirContext(DirContextType contextType, DirContext dirContext) {
     Assert.notNull(contextType, "contextType may not be null");
     Assert.notNull(dirContext, "dirContext may not be null");

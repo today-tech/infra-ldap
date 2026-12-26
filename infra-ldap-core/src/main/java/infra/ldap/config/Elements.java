@@ -19,6 +19,8 @@
 package infra.ldap.config;
 
 /**
+ * XML element name constants used by the INFRA LDAP namespace parsers.
+ *
  * @author Mattias Hellborg Arthursson
  * @author Anindya Chatterjee
  */

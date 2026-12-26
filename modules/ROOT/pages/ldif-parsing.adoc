@@ -3,9 +3,9 @@
 
 LDAP 数据交换格式（LDIF）是用文本文件描述目录数据的标准，常用于数据传输和归档。它还可以描述对目录数据的修改，这类记录通常称为 _changetype_ 或 _modify_ LDIF。
 
-`infra.ldap.ldif` 包提供解析 LDIF 文件并将其转换为对象的类。`LdifParser` 能解析符合 RFC 2849 的文件，从资源中逐行读取内容并组装成 `LdapAttributes` 对象。
+`infra.ldap.ldif.parser.StrictLdifParser` 读取 UTF-8 格式的 LDIF 内容记录，将每条记录转换为 `LdapAttributes`。格式错误时，异常信息会指出出错的行。旧的 `LdifParser` 已弃用。
 
-NOTE: `LdifParser` 目前忽略 _changetype_ 类型的条目。
+NOTE: `StrictLdifParser` 只接受内容记录。遇到 `changetype` 或 `control` 行时，它会拒绝该记录。
 
 [[object-representation]]
 == 对象表示
@@ -21,34 +21,71 @@ NOTE: `LdifParser` 目前忽略 _changetype_ 类型的条目。
 [[the-parser]]
 == 解析器
 
-`Parser` 接口定义解析操作，并使用以下三种策略：
+`StrictLdifParser` 实现了 `Parser` 和 `Iterable<LdapAttributes>`。通过构建器传入 `InputStream` 后即可遍历记录。关闭解析器时也会关闭输入流：
 
-* `SeparatorPolicy`：决定如何把多行内容组装成属性。
-* `AttributeValidationPolicy`：在解析前检查属性结构。
-* `Specification`：在组装之后验证对象结构。
+[source,java]
+----
+try (StrictLdifParser parser = StrictLdifParser.withInputStream(inputStream).build()) {
+    for (LdapAttributes record : parser) {
+        process(record);
+    }
+}
+----
 
+输入流只能顺序读取一次。新迭代器从当前读取位置继续。也可以用 `StreamSupport.stream(parser.spliterator(), false)` 创建顺序流，或调用 `hasMoreRecords()` 和 `getRecord()`。只有读到末尾时，后两者才分别返回 `false` 和 `null`。读取或关闭流时发生的 `IOException` 会包装为 `UncheckedIOException`。
 
-默认实现如下：
+构建后无需调用 `open()`。`setResource`、`setCaseInsensitive` 和 `reset` 会抛出 `UnsupportedOperationException`。需要重新读取时，请用新的输入流构建解析器。
 
-* `infra.ldap.ldif.parser.LdifParser`
-* `infra.ldap.ldif.support.SeparatorPolicy`
-* `infra.ldap.ldif.support.DefaultAttributeValidationPolicy`
-* `infra.ldap.schema.DefaultSchemaSpecification`
+文件首行可以是 `version: 1`。每条记录以 `dn:` 或 Base64 编码的 `dn::` 开头，后跟至少一个属性。不同记录之间用空行分隔。解析器支持 LF 和 CRLF 换行、以空格开头的续行、注释及折行注释。属性值可以是普通文本、Base64 编码的值（`::`）或 URL（`:<`）。解析器不会访问 URL。
 
-这些类逐行解析资源，将数据组装为 `LdapAttributes` 对象。
+遇到无效 UTF-8、字节顺序标记（BOM）、重复的 DN、错误的属性描述、无效的 Base64 或其他格式错误时，解析器会抛出 `InvalidRecordFormatException` 或 `InvalidAttributeFormatException`。
 
-LDIF 属性可以跨行。`SeparatorPolicy` 根据各行的读取顺序和上下文，确定每行内容的含义。默认策略忽略 _control_ 属性和 _changetype_ 记录。
+[[parser-options]]
+=== 解析选项
 
-`DefaultAttributeValidationPolicy` 使用正则表达式检查属性是否符合 RFC 2849。验证失败时记录 `InvalidAttributeFormatException`，跳过对应记录，解析器返回 `null`。
+[cols="2,1,4"]
+|===
+|构建器方法 |默认值 |含义
+|`caseSensitive` |`false` |返回的 `LdapAttributes` 是否区分属性名大小写。
+|`maxAttributeLength` |16,777,216 |单行或折行合并后的属性最大字符数，包含属性描述、选项和冒号。
+|`maxRecordLength` |134,217,728 |每条记录的最大字符数，包含合并折行后的 DN 和全部属性。
+|`requireBase64ForNonAscii` |`false` |是否要求含非 ASCII 字符的值使用 Base64 编码。
+|`recordValidator` |接受所有记录 |读取一条完整记录后执行的验证规则。
+|===
+
+[[parser-deviations]]
+=== 与 RFC 2849 的差异
+
+除长度限制外，未用 Base64 编码的值不能以空格结尾，不能包含制表符以外的控制字符，也不能包含 U+0085、U+2028 或 U+2029。以冒号或小于号开头的值需要编码。
+
+解析器允许省略版本行，默认也接受直接以 UTF-8 写入的非 ASCII 字符。数字对象标识符可包含多个点，URL 可使用任意绝对 URI。
+
+[[using-parsed-records]]
+=== 使用解析结果
+
+`LdapAttributes` 会去除重复的属性值，并把名称相同、选项不同的属性合并，保留首次出现的选项。例如，`cn` 和 `cn;lang-en` 的值会合并到同一属性中。处理外部输入时，应根据解析后的记录执行校验和业务判断。
 
 [[schema-validation]]
-== 模式验证
+== 记录验证
 
-`infra.ldap.schema` 包中的 `Specification` 接口可以用于验证解析后的对象。`DefaultSchemaSpecification` 不执行验证，适合已知有效、无需检查的数据。`BasicSchemaSpecification` 执行基本检查，例如确认 DN 和对象类已经声明。如果要根据实际目录模式进行验证，需要自行实现 `Specification`。
+`recordValidator` 接受一个 `Predicate<LdapAttributes>`。例如，下面的解析器要求每条记录都包含 `objectClass`：
+
+[source,java]
+----
+try (StrictLdifParser parser = StrictLdifParser.withInputStream(inputStream)
+        .recordValidator(record -> record.get("objectClass") != null)
+        .build()) {
+    parser.forEach(this::process);
+}
+----
+
+验证失败时，解析器会抛出 `InvalidRecordFormatException`。如需按目录模式验证，请在谓词中实现相应规则。
 
 [[batch-integration]]
 == 在批处理任务中使用解析器
 
-`infra-ldap-ldif-core` 提供用于读取 LDIF 条目的 `LdifParser`。在批处理任务中，可以将它适配到所用框架的读取器 API。
+可以将 `StrictLdifParser` 适配到批处理框架的读取器 API。任务结束时应关闭解析器，即使处理提前终止也应如此。
+
+`LdapAttributes.toString()` 已弃用。该方法会对无法安全写入单行的值进行 Base64 编码，但不会验证属性名。导出 LDIF 时请使用专用的写入器。
 
 

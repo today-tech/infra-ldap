@@ -21,7 +21,7 @@ package infra.ldap.convert;
 import infra.core.conversion.ConverterRegistry;
 
 /**
- * A utility class for working with INFRA LDAP converters
+ * A utility class for working with INFRA LDAP converters.
  *
  * @author Josh Cummings
  */

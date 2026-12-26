@@ -30,6 +30,8 @@ import infra.beans.factory.xml.ParserContext;
 import infra.ldap.transaction.compensating.support.DefaultTempEntryRenamingStrategy;
 
 /**
+ * Parses the {@code default-renaming-strategy} element.
+ *
  * @author Mattias Hellborg Arthursson
  */
 public class DefaultRenamingStrategyParser implements BeanDefinitionParser {

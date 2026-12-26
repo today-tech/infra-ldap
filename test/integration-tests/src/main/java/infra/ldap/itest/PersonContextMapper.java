@@ -22,7 +22,7 @@ import infra.ldap.core.DirContextOperations;
 import infra.ldap.core.support.AbstractContextMapper;
 
 /**
- * Dummy implemention of ContextMapper for use in the integration tests and for
+ * Dummy implementation of ContextMapper for use in the integration tests and for
  * illustration purposes.
  *
  * @author Mattias Hellborg Arthursson

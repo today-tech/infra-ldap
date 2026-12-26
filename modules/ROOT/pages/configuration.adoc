@@ -117,6 +117,8 @@ NOTE: 如果 `username` 是 LDAP 用户的 DN，无论是否在 `context-source`
 
 INFRA LDAP 默认使用 `SIMPLE` 认证。主体（`username`）和凭据（`password`）存放在传给 `DirContext` 实现构造方法的 `Hashtable` 中。
 
+指定非空用户 DN 时，简单绑定和 TLS 上的简单绑定都要求提供非空密码，否则会抛出 `AuthenticationException`。如需匿名读取，请明确启用 `anonymous-read-only`。
+
 默认机制不一定满足所有要求。例如，服务器可能要求通过安全的 TLS 通道通信，或要求使用 LDAP 代理认证。
 
 要使用其他认证机制，请在 `context-source` 上通过 `authentication-strategy-ref` 引用一个 `DirContextAuthenticationStrategy` 实现。
@@ -127,6 +129,8 @@ INFRA LDAP 默认使用 `SIMPLE` 认证。主体（`username`）和凭据（`pas
 对于要求 TLS 安全通道的 LDAP 服务器，INFRA LDAP 提供 `DefaultTlsDirContextAuthenticationStrategy` 和 `ExternalTlsDirContextAuthenticationStrategy` 两种策略。
 两者都会在目标连接上协商 TLS 通道，但采用不同的认证方式。
 `DefaultTlsDirContextAuthenticationStrategy` 在安全通道上使用指定的 `username` 和 `password` 进行 SIMPLE 认证。`ExternalTlsDirContextAuthenticationStrategy` 使用 SASL EXTERNAL 认证，通过 JVM 系统属性配置的客户端证书验证身份。
+
+客户端证书只能证明应用的身份。当应用连接使用 EXTERNAL 时，`getReadOnlyContext()` 和 `getReadWriteContext()` 仍使用客户端证书；调用 `getContext(userDn, password)` 验证用户身份时，默认改用相同 TLS 配置下的简单绑定。若需单独指定用户认证方式，可调用 `setPrincipalAuthenticationStrategy`。该方法拒绝 EXTERNAL 策略。
 
 各 LDAP 服务器对主动关闭 TLS 通道的处理不同。通过 `shutdownTlsGracefully` 可以指定关闭方式：`false`（默认）表示不显式关闭 TLS；`true` 表示 INFRA LDAP 在关闭目标上下文前尝试先正常关闭 TLS 通道。
 
@@ -284,7 +288,7 @@ NOTE: 无论如何配置连接池，`ContextSource#getContext(String principal, 
 [source,java,subs="verbatim,quotes"]
 ----
 package com.example.service;
-public class PersonService implements PersonService**, BaseLdapNameAware** {
+public class PersonServiceImpl implements PersonService, **BaseLdapNameAware** {
    ...
    **private LdapName basePath;
 

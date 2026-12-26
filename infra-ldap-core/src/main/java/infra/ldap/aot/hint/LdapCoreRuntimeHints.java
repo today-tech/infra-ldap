@@ -31,7 +31,7 @@ import infra.ldap.core.support.AbstractContextSource;
 import infra.ldap.core.support.DefaultDirObjectFactory;
 
 /**
- * A {@link RuntimeHintsRegistrar} for LDAP Core classes
+ * A {@link RuntimeHintsRegistrar} for LDAP Core classes.
  *
  * @author Marcus Da Coregio
  */

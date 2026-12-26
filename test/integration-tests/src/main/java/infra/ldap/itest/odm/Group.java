@@ -28,6 +28,8 @@ import infra.ldap.odm.annotations.Entry;
 import infra.ldap.odm.annotations.Id;
 
 /**
+ * An object-directory-mapped entry representing a {@code groupOfUniqueNames}.
+ *
  * @author Mattias Hellborg Arthursson
  */
 @Entry(objectClasses = { "top", "groupOfUniqueNames" }, base = "cn=groups")

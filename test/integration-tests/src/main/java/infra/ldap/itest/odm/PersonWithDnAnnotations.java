@@ -29,6 +29,9 @@ import infra.ldap.odm.annotations.Id;
 import infra.ldap.odm.annotations.Transient;
 
 /**
+ * An object-directory-mapped entry representing an {@code inetOrgPerson}, using DN
+ * attribute annotations.
+ *
  * @author Mattias Hellborg Arthursson
  */
 @Entry(objectClasses = { "inetOrgPerson", "organizationalPerson", "person", "top" })

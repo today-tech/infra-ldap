@@ -204,6 +204,25 @@ public class PersonRepoImpl implements PersonRepo {
 ----
 ====
 
+[[customizing-modification-item-calculation]]
+=== 自定义多值属性的修改方式
+
+当多值属性的部分值发生变化时，`DirContextAdapter` 通常只添加或删除变化的值。对于有序属性，以及 `facsimileTelephoneNumber` 等已知没有相等匹配规则的属性，默认会整体替换，以保留顺序或满足目录的要求。
+
+如果目录还定义了其他不能按值删除的属性，可通过 `setMayRemoveByValue` 设置判断规则。返回 `false` 时，适配器会整体替换该属性。自定义规则会覆盖默认规则，应包含目录需要的所有条件。
+
+下面的示例要求所有多值属性都整体替换，并将这一配置应用到客户端创建的每个 `DirContextAdapter`：
+
+[source,java]
+----
+LdapClient client = LdapClient.withContextSource(contextSource)
+    .dirContextPostProcessor(adapter ->
+        adapter.setMayRemoveByValue((original, updated) -> false))
+    .build();
+----
+
+`dirContextPostProcessor` 可多次调用。客户端按注册顺序执行各个处理器，在搜索和查找结果交给映射器之前，以及执行 `modify` 时，都会应用这些配置。
+
 [[dns-as-attribute-values]]
 == 使用 `DirContextAdapter` 处理 DN 类型的属性值
 

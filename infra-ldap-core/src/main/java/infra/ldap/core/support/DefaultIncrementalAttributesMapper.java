@@ -212,7 +212,7 @@ public class DefaultIncrementalAttributesMapper
   private IncrementalAttributeState getState(String attributeName) {
     Object mappedState = this.stateMap.get(attributeName);
     if (mappedState == null) {
-      LOG.warn("Attribute '" + attributeName + "' is not handled by this instance");
+      LOG.warn("Attribute '{}' is not handled by this instance", attributeName);
       mappedState = NOT_FOUND_ATTRIBUTE_STATE;
     }
 
@@ -285,7 +285,7 @@ public class DefaultIncrementalAttributesMapper
    * @param attributes names of the attributes to request.
    * @return an Attributes instance, populated with all found values for the requested
    * attributes. Never <code>null</code>, though the actual attributes may not be set if
-   * they was not set on the requested object.
+   * they were not set on the requested object.
    */
   public static Attributes lookupAttributes(LdapOperations ldapOperations, String dn, String[] attributes) {
     return lookupAttributes(ldapOperations, LdapUtils.newLdapName(dn), attributes);
@@ -315,7 +315,7 @@ public class DefaultIncrementalAttributesMapper
    * @param attributes names of the attributes to request.
    * @return an Attributes instance, populated with all found values for the requested
    * attributes. Never <code>null</code>, though the actual attributes may not be set if
-   * they was not set on the requested object.
+   * they were not set on the requested object.
    */
   public static Attributes lookupAttributes(LdapOperations ldapOperations, Name dn, String[] attributes) {
     return loopForAllAttributeValues(ldapOperations, dn, attributes).getCollectedAttributes();
@@ -444,6 +444,8 @@ public class DefaultIncrementalAttributesMapper
   }
 
   /**
+   * Tracks the incremental retrieval state for a single attribute.
+   *
    * @author Mattias Hellborg Arthursson
    */
   private interface IncrementalAttributeState {

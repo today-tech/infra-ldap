@@ -580,9 +580,9 @@ public final class LdapUtils {
     LdapName ldapName = returnOrConstructLdapNameFromName(name);
     Rdn rdn = ldapName.getRdn(index);
     if (rdn.size() > 1) {
-      LOGGER.warn("Rdn at position " + index + " of dn '" + name
-              + "' is multi-value - returned value is not to be trusted. "
-              + "Consider using name-based getValue method instead");
+      LOGGER.warn(
+          "Rdn at position {} of dn '{}' is multi-value - returned value is not to be trusted. Consider using name-based getValue method instead",
+          index, name);
     }
     return rdn.getValue();
   }
@@ -671,8 +671,7 @@ public final class LdapUtils {
     // bytes[2..7] : the Authority
     StringBuilder sb = new StringBuilder();
     for (int t = 2; t <= 7; t++) {
-      String hexString = Integer.toHexString(sid[t] & 0xFF);
-      sb.append(hexString);
+      sb.append(toHexString((byte) (sid[t] & 0xFF)));
     }
     sidAsString.append(Long.parseLong(sb.toString(), HEX));
 

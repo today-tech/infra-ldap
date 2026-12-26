@@ -21,6 +21,7 @@ import org.gradle.api.Project
 import org.gradle.api.plugins.GroovyPlugin
 import org.gradle.api.plugins.JavaPlugin
 import org.gradle.api.plugins.PluginManager
+import org.gradle.api.tasks.bundling.AbstractArchiveTask
 import org.gradle.plugins.ide.eclipse.EclipseWtpPlugin
 import org.gradle.plugins.ide.idea.IdeaPlugin
 import infra.gradle.CopyPropertiesPlugin
@@ -55,9 +56,11 @@ public abstract class AbstractInfraJavaPlugin implements Plugin<Project> {
 		pluginManager.apply("infra.convention.checkstyle");
 		pluginManager.apply(CopyPropertiesPlugin);
 
+		project.tasks.withType(AbstractArchiveTask).configureEach {
+			preserveFileTimestamps = false
+			reproducibleFileOrder = true
+		}
 		project.jar {
-			manifest.attributes["Created-By"] =
-					"${System.getProperty("java.version")} (${System.getProperty("java.specification.vendor")})"
 			manifest.attributes["Implementation-Title"] = project.name
 			manifest.attributes["Implementation-Version"] = project.version
 			manifest.attributes["Automatic-Module-Name"] = project.name.replace('-', '.')

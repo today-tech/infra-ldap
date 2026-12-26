@@ -2,24 +2,12 @@ apply plugin: 'infra.convention.test'
 
 dependencies {
   management platform(project(":infra-ldap-dependencies"))
-  implementation project(":infra-ldap-core")
-  implementation project(":infra-ldap-test")
-  implementation "commons-lang:commons-lang"
-  implementation "commons-logging:commons-logging"
-  implementation "commons-codec:commons-codec"
 
-  provided "cn.infra-tech:infra-jdbc"
-
-  testImplementation "cn.infra-tech:infra-aop"
-  testImplementation "cn.infra-tech:infra-test"
-  testImplementation "gsbase:gsbase"
-  testImplementation files(rootProject.file('lib/ldapbp.jar'))
-  testImplementation "org.slf4j:slf4j-log4j12"
+  testImplementation project(":infra-ldap-core")
   testImplementation "org.assertj:assertj-core"
   testImplementation "org.junit.jupiter:junit-jupiter-engine"
+  testImplementation "org.testcontainers:testcontainers"
+  testImplementation "org.testcontainers:testcontainers-junit-jupiter"
 
   testRuntimeOnly "org.junit.platform:junit-platform-launcher"
-
 }
-
-test.enabled = false // TODO this should be enabled depending on build parameter

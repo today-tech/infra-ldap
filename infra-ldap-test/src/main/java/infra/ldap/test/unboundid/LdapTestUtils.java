@@ -30,6 +30,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
 
 import javax.naming.Binding;
 import javax.naming.ContextNotEmptyException;
@@ -43,7 +45,7 @@ import infra.ldap.UncategorizedLdapException;
 import infra.ldap.core.ContextSource;
 import infra.ldap.core.LdapAttributes;
 import infra.ldap.core.support.DefaultDirObjectFactory;
-import infra.ldap.ldif.parser.LdifParser;
+import infra.ldap.ldif.parser.StrictLdifParser;
 import infra.ldap.support.LdapUtils;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
@@ -213,21 +215,19 @@ public final class LdapTestUtils {
     try {
       LdapName baseDn = (LdapName) context.getEnvironment().get(DefaultDirObjectFactory.JNDI_ENV_BASE_PATH_KEY);
 
-      LdifParser parser = new LdifParser(ldifFile);
-      parser.open();
-      while (parser.hasMoreRecords()) {
-        LdapAttributes record = parser.getRecord();
+      try (StrictLdifParser parser = StrictLdifParser.withInputStream(ldifFile.getInputStream()).build()) {
+        for (LdapAttributes record : parser) {
+          LdapName dn = record.getName();
 
-        LdapName dn = record.getName();
+          if (baseDn != null) {
+            dn = LdapUtils.removeFirst(dn, baseDn);
+          }
 
-        if (baseDn != null) {
-          dn = LdapUtils.removeFirst(dn, baseDn);
+          if (!rootNode.isEmpty()) {
+            dn = LdapUtils.prepend(dn, rootNode);
+          }
+          context.bind(dn, null, record);
         }
-
-        if (!rootNode.isEmpty()) {
-          dn = LdapUtils.prepend(dn, rootNode);
-        }
-        context.bind(dn, null, record);
       }
     }
     catch (Exception ex) {
@@ -238,21 +238,20 @@ public final class LdapTestUtils {
   public static void loadLdif(InMemoryDirectoryServer directoryServer, Resource ldifFile) throws IOException {
     File tempFile = File.createTempFile("infra_ldap_test", ".ldif");
     try {
-      InputStream inputStream = ldifFile.getInputStream();
-      IOUtils.copy(inputStream, new FileOutputStream(tempFile));
-      directoryServer.importFromLDIF(true, new LDIFReader(tempFile));
+      try (InputStream inputStream = ldifFile.getInputStream();
+          OutputStream outputStream = new FileOutputStream(tempFile)) {
+        IOUtils.copy(inputStream, outputStream);
+      }
+      try (LDIFReader reader = new LDIFReader(tempFile)) {
+        directoryServer.importFromLDIF(true, reader);
+      }
       directoryServer.restartServer();
     }
     catch (LDAPException ex) {
-      ex.printStackTrace();
+      throw new UncategorizedLdapException("Failed to load LDIF", ex);
     }
     finally {
-      try {
-        tempFile.delete();
-      }
-      catch (Exception ex) {
-        // Ignore this
-      }
+      Files.deleteIfExists(tempFile.toPath());
     }
   }
 

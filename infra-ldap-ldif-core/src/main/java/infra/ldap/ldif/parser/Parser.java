@@ -20,6 +20,7 @@ package infra.ldap.ldif.parser;
 
 import infra.core.io.Resource;
 
+import java.io.Closeable;
 import java.io.IOException;
 
 import javax.naming.directory.Attributes;
@@ -30,7 +31,7 @@ import javax.naming.directory.Attributes;
  *
  * @author Keith Barlow
  */
-public interface Parser {
+public interface Parser extends Closeable {
 
   /**
    * Sets the resource to parse.
@@ -56,6 +57,11 @@ public interface Parser {
 
   /**
    * Closes the resource after parsing.
+   * <p>
+   * The underlying stream is always closed, regardless of what the {@link Resource}
+   * reports from {@link Resource#isOpen()}. Once closed, the parser must be
+   * {@link #open() reopened} before it can be used again. Calling this method on a
+   * parser that was never opened, or that is already closed, has no effect.
    *
    * @throws IOException if a problem is encountered while trying to close the resource.
    */
@@ -87,7 +93,7 @@ public interface Parser {
   Attributes getRecord() throws IOException;
 
   /**
-   * Indicates whether or not the parser is ready to to return results.
+   * Indicates whether or not the parser is ready to return results.
    *
    * @return boolean indicator
    * @throws IOException if there is a problem with the underlying resource.

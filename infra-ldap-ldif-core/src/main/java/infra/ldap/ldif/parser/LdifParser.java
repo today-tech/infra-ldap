@@ -22,6 +22,7 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.NoSuchElementException;
 
 import javax.naming.NamingException;
@@ -95,8 +96,10 @@ import infra.util.StringUtils;
  * default value for this setting is true so that case insensitive objects are created.
  *
  * @author Keith Barlow
- *
+ * @deprecated in favor of {@link StrictLdifParser}, which rejects values that don't
+ * adhere to RFC 2849 including requiring UTF-8.
  */
+@Deprecated(since = "1.0")
 public class LdifParser implements Parser, InitializingBean {
 
   private static final Logger LOG = LoggerFactory.getLogger(LdifParser.class);
@@ -132,6 +135,18 @@ public class LdifParser implements Parser, InitializingBean {
    * returned by the parser.
    */
   private boolean caseInsensitive = true;
+
+  /**
+   * Whether the record being assembled has already been given its DN. A record must
+   * have exactly one.
+   */
+  private boolean dnSeen = false;
+
+  /**
+   * Whether the line most recently assessed belongs to a comment, in which case any
+   * continuation lines that follow are part of the comment, too.
+   */
+  private boolean inComment = false;
 
   /**
    * Default constructor.
@@ -221,31 +236,38 @@ public class LdifParser implements Parser, InitializingBean {
   }
 
   public void open() throws IOException {
-    Assert.notNull(this.resource, "Resource must be set.");
+    Assert.notNull(this.resource, "resource cannot be null -- please provide one in the constructor");
     this.reader = new BufferedReader(new InputStreamReader(this.resource.getInputStream()));
   }
 
   public boolean isReady() throws IOException {
+    Assert.notNull(this.reader, "the underlying resource is not open -- please call open()");
     return this.reader.ready();
   }
 
   public void close() throws IOException {
-    if (this.resource.isOpen()) {
-      this.reader.close();
+    if (this.reader != null) {
+      try {
+        this.reader.close();
+      }
+      finally {
+        this.reader = null;
+      }
     }
   }
 
   public void reset() throws IOException {
-    Assert.notNull(this.reader, "A reader has not been obtained.");
+    Assert.notNull(this.reader, "the underlying resource is not open -- please call open()");
     this.reader.reset();
   }
 
   public boolean hasMoreRecords() throws IOException {
+    Assert.notNull(this.reader, "the underlying resource is not open -- please call open()");
     return this.reader.ready();
   }
 
   public LdapAttributes getRecord() throws IOException {
-    Assert.notNull(this.reader, "A reader must be obtained: parser not open.");
+    Assert.notNull(this.reader, "the underlying resource is not open -- please call open()");
 
     if (!this.reader.ready()) {
       LOG.debug("Reader not ready!");
@@ -267,6 +289,8 @@ public class LdifParser implements Parser, InitializingBean {
           // Start new record.
           record = new LdapAttributes(this.caseInsensitive);
           builder = new StringBuilder(line);
+          this.dnSeen = false;
+          this.inComment = false;
 
           break;
 
@@ -290,7 +314,14 @@ public class LdifParser implements Parser, InitializingBean {
 
           break;
 
+        case Comment:
+          LOG.trace("...comment encountered.");
+          this.inComment = true;
+
+          break;
+
         case Attribute:
+          this.inComment = false;
           // flush buffer.
           addAttributeToRecord(builder.toString(), record);
 
@@ -301,14 +332,22 @@ public class LdifParser implements Parser, InitializingBean {
           break;
 
         case Continuation:
-          LOG.trace("...appending line to buffer.");
-          // Append line to buffer.
-          builder.append(line.replaceFirst(" ", ""));
+          if (this.inComment) {
+            // RFC 2849: a comment can be folded, too, and what follows it
+            // is part of the comment.
+            LOG.trace("...ignoring continuation of a comment.");
+          }
+          else {
+            LOG.trace("...appending line to buffer.");
+            // Append line to buffer.
+            builder.append(line.replaceFirst(" ", ""));
+          }
 
           break;
 
         case EndOfRecord:
           LOG.trace("...done parsing record. (EndOfRecord)");
+          this.inComment = false;
 
           // Validate record and return.
           if (record == null) {
@@ -320,7 +359,7 @@ public class LdifParser implements Parser, InitializingBean {
               addAttributeToRecord(builder.toString(), record);
 
               if (this.specification.isSatisfiedBy(record)) {
-                LOG.debug("record parsed:\n" + record);
+                LOG.debug("record parsed:\n{}", record);
                 return record;
 
               }
@@ -359,15 +398,24 @@ public class LdifParser implements Parser, InitializingBean {
         if (attribute.getID().equalsIgnoreCase("dn")) {
           LOG.trace("...adding DN to record.");
 
+          if (this.dnSeen) {
+            throw new InvalidRecordFormatException("A record must have exactly one dn");
+          }
+
           String dn;
-          if (attribute.get() instanceof byte[]) {
-            dn = new String((byte[]) attribute.get());
+          Object value = attribute.get();
+          if (value instanceof byte[]) {
+            dn = new String((byte[]) value, StandardCharsets.UTF_8);
+          }
+          else if (value instanceof String) {
+            dn = (String) value;
           }
           else {
-            dn = (String) attribute.get();
+            throw new InvalidRecordFormatException("A dn must have a string or base-64 encoded value");
           }
 
           record.setName(LdapUtils.newLdapName(dn));
+          this.dnSeen = true;
 
         }
         else {

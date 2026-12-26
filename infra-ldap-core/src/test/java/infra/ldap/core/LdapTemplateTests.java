@@ -42,6 +42,7 @@ import javax.naming.directory.SearchResult;
 import javax.naming.ldap.LdapContext;
 import javax.naming.ldap.LdapName;
 
+import infra.ldap.AuthenticationException;
 import infra.ldap.LimitExceededException;
 import infra.ldap.NameNotFoundException;
 import infra.ldap.PartialResultException;
@@ -54,6 +55,7 @@ import infra.ldap.query.LdapQueryBuilder;
 import infra.ldap.support.LdapUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -1883,6 +1885,38 @@ public class LdapTemplateTests {
     verify(this.dirContextMock).close();
 
     assertThat(result).isFalse();
+  }
+
+  // gh-407
+  @Test
+  public void authenticateWhenPasswordIsEmptyAndDefaultStrategyThenReturnsFalse() throws Exception {
+    given(this.contextSourceMock.getReadOnlyContext()).willReturn(this.dirContextMock);
+
+    Object expectedObject = new DirContextAdapter(new BasicAttributes(), LdapUtils.newLdapName("cn=john doe"),
+        LdapUtils.newLdapName("dc=jayway, dc=se"));
+    SearchResult searchResult = new SearchResult("", expectedObject, new BasicAttributes());
+    singleSearchResult(searchControlsRecursive(), searchResult);
+
+    given(this.contextSourceMock.getContext("cn=john doe,dc=jayway,dc=se", ""))
+      .willThrow(new AuthenticationException(
+          new javax.naming.AuthenticationException("password must be provided when userDn is set")));
+
+    boolean result = this.tested.authenticate(this.nameMock, "(ou=somevalue)", "", this.entryContextCallbackMock);
+
+    assertThat(result).isFalse();
+    verify(this.dirContextMock).close();
+  }
+
+  @Test
+  public void testWhenContextSourceIsNullThenThrowsIllegalArgumentException() {
+
+    assertThatIllegalArgumentException().isThrownBy(() -> new LdapTemplate(null))
+      .withMessage("contextSource cannot be null");
+
+    assertThatIllegalArgumentException().isThrownBy(() -> {
+      LdapTemplate template = new LdapTemplate();
+      template.setContextSource(null);
+    }).withMessage("contextSource cannot be null");
   }
 
   private void noSearchResults(SearchControls controls) throws Exception {

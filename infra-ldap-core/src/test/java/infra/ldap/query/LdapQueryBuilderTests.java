@@ -20,6 +20,7 @@ package infra.ldap.query;
 
 import org.junit.jupiter.api.Test;
 
+import infra.ldap.filter.EqualsFilter;
 import infra.ldap.filter.ProximityFilter;
 import infra.ldap.support.LdapUtils;
 
@@ -40,6 +41,22 @@ public class LdapQueryBuilderTests {
     assertThat(result.timeLimit()).isNull();
     assertThat(result.countLimit()).isNull();
     assertThat(result.filter().encode()).isEqualTo("(cn=John Doe)");
+  }
+
+  // gh-634
+  @Test
+  public void buildEqualsWhenBinaryThenEscapesEachByte() {
+    byte[] guid = { (byte) 0x90, (byte) 0xd1, 0x2a, 0x5c };
+    LdapQuery result = LdapQueryBuilder.query().where("objectGUID").is(guid);
+
+    assertThat(result.filter().encode()).isEqualTo("(objectGUID=\\90\\d1\\2a\\5c)");
+  }
+
+  @Test
+  public void buildNotEqualsWhenBinaryThenEscapesEachByte() {
+    LdapQuery result = LdapQueryBuilder.query().where("objectGUID").not().is(new byte[] { (byte) 0xff });
+
+    assertThat(result.filter().encode()).isEqualTo("(!(objectGUID=\\ff))");
   }
 
   @Test
@@ -201,6 +218,71 @@ public class LdapQueryBuilderTests {
             .is("Doe")
             .or("objectclass")
             .is("person"));
+  }
+
+  @Test
+  public void fromQueryWhenSpecifyingFilterThenIllegalState() {
+    LdapQuery source = LdapQueryBuilder.query().where("sn").is("Doe");
+    LdapQueryBuilder derived = LdapQueryBuilder.fromQuery(source);
+    assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> derived.where("cn").is("John Doe"));
+  }
+
+  @Test
+  public void fromQueryWhenSpecifyingHardcodedFilterThenIllegalState() {
+    LdapQuery source = LdapQueryBuilder.query().where("sn").is("Doe");
+    LdapQueryBuilder derived = LdapQueryBuilder.fromQuery(source);
+    assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> derived.filter("(cn=John Doe)"));
+  }
+
+  @Test
+  public void fromQueryWhenSpecifyingFilterObjectThenIllegalState() {
+    LdapQuery source = LdapQueryBuilder.query().where("sn").is("Doe");
+    LdapQueryBuilder derived = LdapQueryBuilder.fromQuery(source);
+    assertThatExceptionOfType(IllegalStateException.class)
+      .isThrownBy(() -> derived.filter(new EqualsFilter("cn", "John Doe")));
+  }
+
+  @Test
+  public void fromQueryWhenSpecifyingFilterFormatThenIllegalState() {
+    LdapQuery source = LdapQueryBuilder.query().where("sn").is("Doe");
+    LdapQueryBuilder derived = LdapQueryBuilder.fromQuery(source);
+    assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> derived.filter("(cn={0})", "John Doe"));
+  }
+
+  @Test
+  public void withQueryWhenSpecifyingFilterThenAllowed() {
+    LdapQuery source = LdapQueryBuilder.query().where("sn").is("Doe");
+    LdapQueryBuilder derived = LdapQueryBuilder.withQuery(source);
+    derived.where("cn").is("John Doe");
+  }
+
+  @Test
+  public void withQueryWhenSpecifyingHardcodedFilterThenAllowed() {
+    LdapQuery source = LdapQueryBuilder.query().where("sn").is("Doe");
+    LdapQueryBuilder derived = LdapQueryBuilder.withQuery(source);
+    derived.filter("(cn=John Doe)");
+  }
+
+  @Test
+  public void withQueryWhenSpecifyingFilterObjectThenAllowed() {
+    LdapQuery source = LdapQueryBuilder.query().where("sn").is("Doe");
+    LdapQueryBuilder derived = LdapQueryBuilder.withQuery(source);
+    derived.filter(new EqualsFilter("cn", "John Doe"));
+  }
+
+  @Test
+  public void withQueryWhenSpecifyingFilterFormatThenAllowed() {
+    LdapQuery source = LdapQueryBuilder.query().where("sn").is("Doe");
+    LdapQueryBuilder derived = LdapQueryBuilder.withQuery(source);
+    derived.filter("(cn={0})", "John Doe");
+  }
+
+  @Test
+  public void verifyThatFromQueryPreservesFilterWhenNoFurtherFilterIsSpecified() {
+    LdapQuery source = LdapQueryBuilder.query().where("sn").is("Doe");
+    LdapQueryBuilder derived = LdapQueryBuilder.fromQuery(source);
+
+    assertThat(derived.filter().encode()).isEqualTo(source.filter().encode());
   }
 
 }

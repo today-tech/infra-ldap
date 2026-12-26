@@ -54,7 +54,7 @@ cd infra-ldap
 
 === 验证和发布
 
-运行 `./gradlew :buildSrc:test test` 验证构建插件、三个库及进程内 LDAP 集成测试。AD、OpenLDAP 和 Sun ONE 的专用测试默认只编译代码，需要单独准备服务器和测试数据。
+运行 `./gradlew :buildSrc:test test` 验证构建插件、三个库和 LDAP 集成测试。OpenLDAP 测试通过 Testcontainers 启动容器，首次运行时需要下载镜像；Docker 不可用时自动跳过。可用 `./gradlew :infra-ldap-integration-tests-openldap:test` 单独运行这组测试。AD 和 Sun ONE 的专用测试默认只编译代码，需要单独准备服务器和测试数据。
 
 运行 `./gradlew publishAllPublicationsToLocalRepository` 可在 `build/publications/repos/` 检查三个库的 JAR、源码、Javadoc 和 POM。
 运行 `./gradlew publishToMavenCentral --dry-run` 可预览上传任务。

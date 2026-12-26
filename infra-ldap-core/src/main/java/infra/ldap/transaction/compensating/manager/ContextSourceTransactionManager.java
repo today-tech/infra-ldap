@@ -108,6 +108,7 @@ public class ContextSourceTransactionManager extends AbstractPlatformTransaction
   private ContextSourceTransactionManagerDelegate delegate;
 
   /**
+   * Construct a {@link ContextSourceTransactionManager}.
    * @deprecated Please provide the {@link ContextSource} in the constructor
    */
   @Deprecated
@@ -117,7 +118,7 @@ public class ContextSourceTransactionManager extends AbstractPlatformTransaction
 
   /**
    * Construct a {@link ContextSourceTransactionManager} using the given
-   * {@link ContextSource}
+   * {@link ContextSource}.
    *
    * @param contextSource the {@link ContextSource} to use
    */

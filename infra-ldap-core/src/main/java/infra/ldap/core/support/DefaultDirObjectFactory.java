@@ -97,13 +97,12 @@ public class DefaultDirObjectFactory implements DirObjectFactory {
   }
 
   /**
-   * Construct a DirContextAdapter given the supplied paramters. The <code>name</code>
+   * Construct a DirContextAdapter given the supplied parameters. The <code>name</code>
    * is normally a JNDI <code>CompositeName</code>, which needs to be handled with
-   * particuclar care. Specifically the escaping of a <code>CompositeName</code>
-   * destroys proper escaping of Distinguished Names. Also, the name might contain
-   * referral information, in which case we need to separate the server information from
-   * the actual Distinguished Name so that we can create a representing
-   * DirContextAdapter.
+   * particular care. Specifically the escaping of a <code>CompositeName</code> destroys
+   * proper escaping of Distinguished Names. Also, the name might contain referral
+   * information, in which case we need to separate the server information from the
+   * actual Distinguished Name so that we can create a representing DirContextAdapter.
    *
    * @param attrs the attributes
    * @param name the Name, typically a <code>CompositeName</code>, possibly including
@@ -123,15 +122,17 @@ public class DefaultDirObjectFactory implements DirObjectFactory {
       nameString = LdapUtils.convertCompositeNameToString((CompositeName) name);
     }
     else {
-      LOG.warn("Expecting a CompositeName as input to getObjectInstance but received a '"
-              + name.getClass().toString() + "' - using toString and proceeding with undefined results");
+      LOG.warn(
+          "Expecting a CompositeName as input to getObjectInstance but received a '{}' - using toString and proceeding with undefined results",
+          name.getClass().toString());
       nameString = name.toString();
     }
 
     if (nameString.startsWith(LDAP_PROTOCOL_PREFIX) || nameString.startsWith(LDAPS_PROTOCOL_PREFIX)) {
       if (LOG.isDebugEnabled()) {
-        LOG.debug("Received name '" + nameString + "' contains protocol delimiter; indicating a referral."
-                + "Stripping protocol and address info to enable construction of a proper LdapName");
+        LOG.debug(
+            "Received name '{}' contains protocol delimiter; indicating a referral.Stripping protocol and address info to enable construction of a proper LdapName",
+            nameString);
       }
       try {
         URI url = new URI(nameString);
@@ -151,7 +152,7 @@ public class DefaultDirObjectFactory implements DirObjectFactory {
                 + " but is not possible to parse to an URI", ex);
       }
       if (LOG.isDebugEnabled()) {
-        LOG.debug("Resulting name after removal of referral information: '" + nameString + "'");
+        LOG.debug("Resulting name after removal of referral information: '{}'", nameString);
       }
     }
 

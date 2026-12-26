@@ -18,8 +18,6 @@
 
 package infra.transaction.compensating.support;
 
-import com.mysema.commons.lang.Assert;
-
 import infra.transaction.CannotCreateTransactionException;
 import infra.transaction.TransactionDefinition;
 import infra.transaction.TransactionException;
@@ -31,6 +29,7 @@ import java.util.Objects;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.transaction.compensating.CompensatingTransactionOperationManager;
+import infra.util.Assert;
 
 /**
  * Abstract superclass for Compensating TransactionManager delegates. The actual

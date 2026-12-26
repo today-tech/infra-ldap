@@ -33,6 +33,7 @@ import java.util.Set;
 
 import javax.naming.CommunicationException;
 import javax.naming.directory.DirContext;
+import javax.naming.ldap.LdapContext;
 
 import infra.ldap.core.ContextSource;
 import infra.ldap.core.DirContextProxy;
@@ -85,7 +86,7 @@ import infra.logging.LoggerFactory;
 class DirContextPooledObjectFactory extends BaseKeyedPooledObjectFactory<Object, Object> {
 
   /**
-   * Logger for this class and subclasses
+   * Logger for this class and subclasses.
    */
   protected final Logger logger = LoggerFactory.getLogger(this.getClass());
 
@@ -110,6 +111,7 @@ class DirContextPooledObjectFactory extends BaseKeyedPooledObjectFactory<Object,
   }
 
   /**
+   * Get the context source used to create pooled contexts.
    * @return the contextSource
    */
   ContextSource getContextSource() {
@@ -117,6 +119,7 @@ class DirContextPooledObjectFactory extends BaseKeyedPooledObjectFactory<Object,
   }
 
   /**
+   * Set the context source used to create pooled contexts.
    * @param contextSource the contextSource to set
    */
   void setContextSource(ContextSource contextSource) {
@@ -125,6 +128,7 @@ class DirContextPooledObjectFactory extends BaseKeyedPooledObjectFactory<Object,
   }
 
   /**
+   * Get the validator used to validate pooled contexts.
    * @return the dirContextValidator
    */
   DirContextValidator getDirContextValidator() {
@@ -132,6 +136,7 @@ class DirContextPooledObjectFactory extends BaseKeyedPooledObjectFactory<Object,
   }
 
   /**
+   * Set the validator used to validate pooled contexts.
    * @param dirContextValidator the dirContextValidator to set
    */
   void setDirContextValidator(DirContextValidator dirContextValidator) {
@@ -146,8 +151,7 @@ class DirContextPooledObjectFactory extends BaseKeyedPooledObjectFactory<Object,
   }
 
   /**
-   * @see BaseKeyedPooledObjectFactory#validateObject(Object, PooledObject)
-   *
+   * {@inheritDoc}
    */
   @Override
   public boolean validateObject(Object key, PooledObject<Object> pooledObject) {
@@ -163,15 +167,13 @@ class DirContextPooledObjectFactory extends BaseKeyedPooledObjectFactory<Object,
       return this.dirContextValidator.validateDirContext(contextType, dirContext);
     }
     catch (Exception ex) {
-      this.logger.warn("Failed to validate '" + pooledObject.getObject() + "' due to an unexpected exception.",
-              ex);
+      this.logger.warn("Failed to validate '{}' due to an unexpected exception.", pooledObject.getObject(), ex);
       return false;
     }
   }
 
   /**
-   * @see BaseKeyedPooledObjectFactory#destroyObject(Object, PooledObject)
-   *
+   * {@inheritDoc}
    */
   @Override
   public void destroyObject(Object key, PooledObject<Object> pooledObject) {
@@ -182,21 +184,20 @@ class DirContextPooledObjectFactory extends BaseKeyedPooledObjectFactory<Object,
     try {
       final DirContext dirContext = (DirContext) pooledObject.getObject();
       if (this.logger.isDebugEnabled()) {
-        this.logger.debug("Closing " + key + " DirContext='" + dirContext + "'");
+        this.logger.debug("Closing {} DirContext='{}'", key, dirContext);
       }
       dirContext.close();
       if (this.logger.isDebugEnabled()) {
-        this.logger.debug("Closed " + key + " DirContext='" + dirContext + "'");
+        this.logger.debug("Closed {} DirContext='{}'", key, dirContext);
       }
     }
     catch (Exception ex) {
-      this.logger.warn("An exception occured while closing '" + pooledObject.getObject() + "'", ex);
+      this.logger.warn("An exception occurred while closing '{}'", pooledObject.getObject(), ex);
     }
   }
 
   /**
-   * @see BaseKeyedPooledObjectFactory#create(Object)
-   *
+   * {@inheritDoc}
    */
   @Override
   public Object create(Object key) throws Exception {
@@ -205,15 +206,14 @@ class DirContextPooledObjectFactory extends BaseKeyedPooledObjectFactory<Object,
 
     final DirContextType contextType = (DirContextType) key;
     if (this.logger.isDebugEnabled()) {
-      this.logger.debug("Creating a new " + contextType + " DirContext");
+      this.logger.debug("Creating a new {} DirContext", contextType);
     }
 
     if (contextType == DirContextType.READ_WRITE) {
       final DirContext readWriteContext = this.contextSource.getReadWriteContext();
 
       if (this.logger.isDebugEnabled()) {
-        this.logger
-                .debug("Created new " + DirContextType.READ_WRITE + " DirContext='" + readWriteContext + "'");
+        this.logger.debug("Created new {} DirContext='{}'", DirContextType.READ_WRITE, readWriteContext);
       }
 
       return makeFailureAwareProxy(readWriteContext);
@@ -223,7 +223,7 @@ class DirContextPooledObjectFactory extends BaseKeyedPooledObjectFactory<Object,
       final DirContext readOnlyContext = this.contextSource.getReadOnlyContext();
 
       if (this.logger.isDebugEnabled()) {
-        this.logger.debug("Created new " + DirContextType.READ_ONLY + " DirContext='" + readOnlyContext + "'");
+        this.logger.debug("Created new {} DirContext='{}'", DirContextType.READ_ONLY, readOnlyContext);
       }
 
       return makeFailureAwareProxy(readOnlyContext);
@@ -234,8 +234,23 @@ class DirContextPooledObjectFactory extends BaseKeyedPooledObjectFactory<Object,
   }
 
   /**
-   * @see BaseKeyedPooledObjectFactory#wrap(Object)
-   *
+   * Clears any request controls from a returned {@link LdapContext} so that state set
+   * by one borrower is not visible to the next. Any other state that
+   * {@code MutableDelegatingLdapContext} lets a borrower change must be reset here too.
+   * @param key the key of the context being returned
+   * @param pooledObject the context being returned
+   * @throws Exception if the request controls cannot be cleared, in which case the pool
+   * discards the context
+   */
+  @Override
+  public void passivateObject(Object key, PooledObject<Object> pooledObject) throws Exception {
+    if (pooledObject.getObject() instanceof LdapContext ldapContext) {
+      ldapContext.setRequestControls(null);
+    }
+  }
+
+  /**
+   * {@inheritDoc}
    */
   @Override
   public PooledObject<Object> wrap(Object value) {
@@ -285,9 +300,9 @@ class DirContextPooledObjectFactory extends BaseKeyedPooledObjectFactory<Object,
         for (Class<? extends Throwable> clazz : DirContextPooledObjectFactory.this.nonTransientExceptions) {
           if (clazz.isAssignableFrom(targetExceptionClass)) {
             if (DirContextPooledObjectFactory.this.logger.isDebugEnabled()) {
-              DirContextPooledObjectFactory.this.logger.debug(String.format(
-                      "A %s - explicitly configured to be a non-transient exception - encountered; eagerly invalidating the target context.",
-                      targetExceptionClass));
+              DirContextPooledObjectFactory.this.logger.debug(
+                  "A {} - explicitly configured to be a non-transient exception - encountered; eagerly invalidating the target context.",
+                  targetExceptionClass);
             }
             nonTransientEncountered = true;
             break;
@@ -299,9 +314,9 @@ class DirContextPooledObjectFactory extends BaseKeyedPooledObjectFactory<Object,
         }
         else {
           if (DirContextPooledObjectFactory.this.logger.isDebugEnabled()) {
-            DirContextPooledObjectFactory.this.logger.debug(String.format(
-                    "A %s - not explicitly configured to be a non-transient exception - encountered; ignoring.",
-                    targetExceptionClass));
+            DirContextPooledObjectFactory.this.logger.debug(
+                "A {} - not explicitly configured to be a non-transient exception - encountered; ignoring.",
+                targetExceptionClass);
           }
         }
 

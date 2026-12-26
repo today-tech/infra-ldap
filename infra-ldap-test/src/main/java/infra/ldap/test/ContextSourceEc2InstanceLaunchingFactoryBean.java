@@ -25,7 +25,13 @@ import infra.ldap.core.support.LdapContextSource;
 
 /**
  * FactoryBean to create a ContextSource using the EC2 instance created by superclass.
+ *
+ * @deprecated with no replacement in INFRA LDAP; use
+ * <a href="https://java.testcontainers.org/">Testcontainers</a> to run a real LDAP server
+ * for integration tests. This class is scheduled for removal.
  */
+@Deprecated(since = "1.0", forRemoval = true)
+@SuppressWarnings("removal")
 public class ContextSourceEc2InstanceLaunchingFactoryBean extends AbstractEc2InstanceLaunchingFactoryBean {
 
   private String base = "";

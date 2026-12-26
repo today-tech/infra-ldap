@@ -37,6 +37,7 @@ import javax.naming.directory.Attributes;
 import infra.ldap.core.LdapTemplate;
 import infra.ldap.core.support.LdapContextSource;
 import infra.ldap.query.LdapQueryBuilder;
+import infra.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
@@ -48,6 +49,17 @@ class EmbeddedLdapServerTests {
   @BeforeEach
   void setUp() throws IOException {
     this.port = getFreePort();
+  }
+
+  @Test
+  void newEmbeddedServerWhenStartedThenListenerBindsToLoopbackOnly() throws Exception {
+    try (EmbeddedLdapServer server = EmbeddedLdapServer.withPartitionSuffix("dc=jayway,dc=se")
+            .partitionName("jayway").port(this.port).build()) {
+      server.start();
+      InMemoryDirectoryServer directoryServer = (InMemoryDirectoryServer) ReflectionTestUtils.getField(server,
+          "directoryServer");
+      assertThat(directoryServer.getListenAddress().isLoopbackAddress()).isTrue();
+    }
   }
 
   @Test

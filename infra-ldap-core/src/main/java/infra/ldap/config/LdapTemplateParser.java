@@ -31,6 +31,8 @@ import infra.ldap.core.LdapTemplate;
 import infra.ldap.query.SearchScope;
 
 /**
+ * Parses the {@code ldap-template} element.
+ *
  * @author Mattias Hellborg Arthursson
  */
 public class LdapTemplateParser implements BeanDefinitionParser {

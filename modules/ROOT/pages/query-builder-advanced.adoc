@@ -114,6 +114,17 @@ Stream<Person> persons = ldapClient.search()
 * `isPresent`：检查属性是否存在，例如 `where("cn").isPresent()` 生成 `(cn=*)`。
 * `not`：对当前条件取反，例如 `where("sn").not().is("Doe")` 生成 `(!(sn=Doe))`。
 
+属性名必须符合 RFC 4512 的属性描述语法，例如 `cn`、`cn;lang-zh` 或数字 OID。构造过滤条件时，非法名称会触发 `IllegalArgumentException`。语法检查无法判断应用是否允许访问某个属性，因此应从预先批准的属性列表中选择名称。
+
+二进制属性可以使用 `is(byte[])` 或 `new EqualsFilter(attribute, bytes)` 匹配。每个字节都会编码为反斜杠加两位十六进制数，无需先转换成字符串。
+
+[source,java]
+----
+LdapQuery query = LdapQueryBuilder.query().where("objectGUID").is(guidBytes);
+----
+
+要复用已有查询的搜索范围、返回属性和限制，可以调用 `LdapQueryBuilder.withQuery(query)`。新构建器不复制过滤器，允许继续调整搜索参数，再设置新的过滤条件。`fromQuery` 已弃用。
+
 [[hardcoded-filters]]
 == 直接指定过滤器
 

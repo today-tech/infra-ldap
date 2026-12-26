@@ -30,6 +30,9 @@ import infra.ldap.support.LdapUtils;
 import infra.util.Assert;
 
 /**
+ * A {@link infra.beans.factory.FactoryBean} that creates a
+ * {@link ContextSource} for use against an embedded test LDAP server.
+ *
  * @author Mattias Hellborg Arthursson
  */
 public class TestContextSourceFactoryBean extends AbstractFactoryBean {
@@ -143,8 +146,10 @@ public class TestContextSourceFactoryBean extends AbstractFactoryBean {
     return ContextSource.class;
   }
 
-  protected void destroyInstance(Object instance) throws Exception {
-    super.destroyInstance(instance);
+  protected void destroyInstance(@Nullable Object instance) throws Exception {
+    if (instance != null) {
+      super.destroyInstance(instance);
+    }
     LdapTestUtils.shutdownEmbeddedServer();
   }
 

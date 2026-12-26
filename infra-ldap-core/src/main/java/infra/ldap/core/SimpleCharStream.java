@@ -238,6 +238,7 @@ public class SimpleCharStream {
   }
 
   /**
+   * Get the column number at the end of the token.
    * @deprecated use {@link #getEndColumn()} instead
    */
   @Deprecated
@@ -246,6 +247,7 @@ public class SimpleCharStream {
   }
 
   /**
+   * Get the line number at the end of the token.
    * @deprecated use {@link #getEndLine()} instead
    */
   @Deprecated

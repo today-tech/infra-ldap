@@ -21,6 +21,8 @@ package infra.ldap.config;
 import infra.beans.factory.xml.NamespaceHandlerSupport;
 
 /**
+ * Registers the bean definition parsers for the INFRA LDAP namespace.
+ *
  * @author Mattias Hellborg Arthursson
  * @author Rob Winch
  */

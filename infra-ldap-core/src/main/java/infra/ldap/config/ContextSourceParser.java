@@ -45,6 +45,8 @@ import infra.ldap.pool2.factory.PooledContextSource;
 import infra.ldap.transaction.compensating.manager.TransactionAwareContextSourceProxy;
 
 /**
+ * Parses the {@code context-source} element.
+ *
  * @author Mattias Hellborg Arthursson
  * @author Eddu Melendez
  */

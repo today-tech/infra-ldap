@@ -27,6 +27,9 @@ import org.mockito.quality.Strictness;
 
 import javax.naming.ldap.LdapContext;
 
+import infra.ldap.AuthenticationException;
+
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.Mockito.verify;
 
 /**
@@ -47,6 +50,18 @@ public class DefaultTlsDirContextAuthenticationStrategyTests {
     this.strategy.applyAuthentication(this.context, "username", "password");
 
     verify(this.context).lookup("");
+  }
+
+  @Test
+  public void applyAuthenticationWhenUserDnIsSetAndPasswordIsEmptyThenAuthenticationException() {
+    assertThatExceptionOfType(AuthenticationException.class)
+      .isThrownBy(() -> this.strategy.applyAuthentication(this.context, "username", ""));
+  }
+
+  @Test
+  public void applyAuthenticationWhenUserDnIsSetAndPasswordIsNullThenAuthenticationException() {
+    assertThatExceptionOfType(AuthenticationException.class)
+      .isThrownBy(() -> this.strategy.applyAuthentication(this.context, "username", null));
   }
 
 }

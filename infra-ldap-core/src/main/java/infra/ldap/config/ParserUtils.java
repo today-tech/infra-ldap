@@ -23,6 +23,8 @@ import infra.util.StringUtils;
 import org.w3c.dom.Element;
 
 /**
+ * Utility methods shared by the INFRA LDAP namespace parsers.
+ *
  * @author Mattias Hellborg Arthursson
  */
 final class ParserUtils {
@@ -30,7 +32,7 @@ final class ParserUtils {
   static final String NAMESPACE = "http://www.springframework.org/schema/ldap";
 
   /**
-   * Not to be instantiated
+   * Not to be instantiated.
    */
   private ParserUtils() {
 

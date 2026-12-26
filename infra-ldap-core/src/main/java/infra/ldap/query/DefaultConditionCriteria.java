@@ -28,6 +28,8 @@ import infra.ldap.filter.PresentFilter;
 import infra.ldap.filter.WhitespaceWildcardsFilter;
 
 /**
+ * Default implementation of {@link ConditionCriteria}.
+ *
  * @author Mattias Hellborg Arthursson
  */
 class DefaultConditionCriteria implements ConditionCriteria {
@@ -45,6 +47,11 @@ class DefaultConditionCriteria implements ConditionCriteria {
 
   @Override
   public ContainerCriteria is(String value) {
+    return appendToParent(new EqualsFilter(this.attribute, value));
+  }
+
+  @Override
+  public ContainerCriteria is(byte[] value) {
     return appendToParent(new EqualsFilter(this.attribute, value));
   }
 

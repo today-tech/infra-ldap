@@ -42,6 +42,7 @@ import javax.naming.directory.SearchResult;
 import javax.naming.ldap.LdapContext;
 import javax.naming.ldap.LdapName;
 
+import infra.ldap.AuthenticationException;
 import infra.ldap.LimitExceededException;
 import infra.ldap.NameNotFoundException;
 import infra.ldap.PartialResultException;
@@ -60,6 +61,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.never;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -157,6 +159,61 @@ public class DefaultLdapClientTests {
             .toObject(this.contextMapperMock);
 
     verify(this.contextMapperMock).mapFromContext(any());
+    verify(this.dirContextMock).close();
+  }
+
+  @Test
+  public void searchWhenQueryFilterNotSpecifiedThenSearchesWithMatchAllFilter() throws Exception {
+    expectGetReadOnlyContext();
+
+    SearchControls controls = new SearchControls();
+    controls.setSearchScope(SearchControls.OBJECT_SCOPE);
+    controls.setReturningObjFlag(true);
+
+    given(this.dirContextMock.search(eq(this.nameMock), eq("(objectClass=*)"),
+        argThat(new SearchControlsMatcher(controls))))
+      .willReturn(this.namingEnumerationMock);
+    given(this.namingEnumerationMock.hasMore()).willReturn(false);
+
+    this.tested.search().name(this.nameMock).toEntryList();
+
+    verify(this.dirContextMock).close();
+  }
+
+  @Test
+  public void searchWhenQuerySpecifiesFilterThenOverridesMatchAllDefault() throws Exception {
+    expectGetReadOnlyContext();
+
+    SearchResult searchResult = new SearchResult("", new Object(), new BasicAttributes());
+    singleSearchResult(searchControlsOneLevel(), searchResult);
+
+    this.tested.search()
+      .query((builder) -> builder.base(this.nameMock).searchScope(SearchScope.ONELEVEL))
+      .query((builder) -> builder.filter("(ou=somevalue)"))
+      .toObject(this.contextMapperMock);
+
+    verify(this.contextMapperMock).mapFromContext(any());
+    verify(this.dirContextMock).close();
+  }
+
+  @Test
+  public void searchWhenReusedAfterMatchAllDefaultThenQueryCanStillSpecifyFilter() throws Exception {
+    expectGetReadOnlyContext();
+
+    SearchControls objectControls = new SearchControls();
+    objectControls.setSearchScope(SearchControls.OBJECT_SCOPE);
+    objectControls.setReturningObjFlag(true);
+
+    given(this.dirContextMock.search(eq(this.nameMock), eq("(objectClass=*)"),
+        argThat(new SearchControlsMatcher(objectControls))))
+      .willReturn(this.namingEnumerationMock);
+    given(this.namingEnumerationMock.hasMore()).willReturn(false);
+
+    LdapClient.SearchSpec spec = this.tested.search().name(this.nameMock);
+    spec.toEntryList();
+
+    spec.query((builder) -> builder.filter("(ou=somevalue)"));
+
     verify(this.dirContextMock).close();
   }
 
@@ -650,6 +707,30 @@ public class DefaultLdapClientTests {
     verify(this.dirContextMock).close();
   }
 
+  // gh-407
+  @Test
+  public void authenticateWhenPasswordIsEmptyAndDefaultStrategyThenAuthenticationException() throws Exception {
+    given(this.contextSourceMock.getReadOnlyContext()).willReturn(this.dirContextMock);
+
+    Object expectedObject = new DirContextAdapter(new BasicAttributes(), LdapUtils.newLdapName("cn=john doe"),
+        LdapUtils.newLdapName("dc=jayway, dc=se"));
+    SearchResult searchResult = new SearchResult("", expectedObject, new BasicAttributes());
+    singleSearchResult(searchControlsRecursive(), searchResult);
+
+    // A default-configured AbstractContextSource (using
+    // SimpleDirContextAuthenticationStrategy)
+    // rejects empty credentials with AuthenticationException; verify LdapClient
+    // surfaces it.
+    given(this.contextSourceMock.getContext("cn=john doe,dc=jayway,dc=se", ""))
+      .willThrow(new AuthenticationException(
+          new javax.naming.AuthenticationException("password must be provided when userDn is set")));
+
+    LdapQuery query = LdapQueryBuilder.query().base(this.nameMock).filter("(ou=somevalue)");
+    assertThatExceptionOfType(AuthenticationException.class)
+      .isThrownBy(() -> this.tested.authenticate().query(query).password("").execute());
+    verify(this.dirContextMock).close();
+  }
+
   @Test
   public void searchMapContextMapperList() throws Exception {
     expectGetReadOnlyContext();
@@ -935,6 +1016,31 @@ public class DefaultLdapClientTests {
     controls.setSearchScope(SearchControls.ONELEVEL_SCOPE);
     controls.setReturningObjFlag(true);
     return controls;
+  }
+
+  @Test
+  void toListClosesContextOnlyAfterResultsAreRead() throws Exception {
+    expectGetReadOnlyContext();
+    given(this.dirContextMock.search(any(Name.class), anyString(), any(SearchControls.class)))
+      .willReturn(this.namingEnumerationMock);
+    given(this.namingEnumerationMock.hasMore()).willAnswer((invocation) -> {
+      verify(this.dirContextMock, never()).close();
+      return false;
+    });
+    this.tested.search().query(this.query).toList((AttributesMapper<String>) (attrs) -> "x");
+    verify(this.dirContextMock).close();
+  }
+
+  @Test
+  void toStreamClosesContextOnlyWhenStreamIsClosed() throws Exception {
+    expectGetReadOnlyContext();
+    given(this.dirContextMock.search(any(Name.class), anyString(), any(SearchControls.class)))
+      .willReturn(this.namingEnumerationMock);
+    try (var stream = this.tested.search().query(this.query).toStream((AttributesMapper<String>) (attrs) -> "x")) {
+      verify(this.dirContextMock, never()).close();
+    }
+    verify(this.namingEnumerationMock).close();
+    verify(this.dirContextMock).close();
   }
 
   private static class SearchControlsMatcher implements ArgumentMatcher<SearchControls> {

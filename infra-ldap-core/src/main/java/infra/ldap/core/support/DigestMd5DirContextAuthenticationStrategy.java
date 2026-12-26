@@ -23,14 +23,22 @@ import java.util.Hashtable;
 import javax.naming.Context;
 import javax.naming.directory.DirContext;
 
+import infra.ldap.AuthenticationException;
+import infra.util.StringUtils;
+
 /**
  * Authentication strategy for LDAP DIGEST-MD5 SASL mechanism.
  *
  * @author Marvin S. Addison
+ * @deprecated because
+ * <a href="https://www.rfc-editor.org/rfc/rfc6331.html">RFC 6331</a> moved DIGEST-MD5 to
+ * historic. Use simple bind over TLS instead, with
+ * {@link DefaultTlsDirContextAuthenticationStrategy} or an {@code ldaps://} URL.
  */
+@Deprecated(since = "1.0")
 public class DigestMd5DirContextAuthenticationStrategy implements DirContextAuthenticationStrategy {
 
-  /** Authentication type for DIGEST-MD5 auth */
+  /** Authentication type for DIGEST-MD5 auth. */
   private static final String DIGEST_MD5_AUTHENTICATION = "DIGEST-MD5";
 
   /*
@@ -51,6 +59,10 @@ public class DigestMd5DirContextAuthenticationStrategy implements DirContextAuth
    * setupEnvironment(java.util.Hashtable, java.lang.String, java.lang.String)
    */
   public void setupEnvironment(Hashtable<String, Object> env, String userDn, String password) {
+    if (StringUtils.isNotEmpty(userDn) && StringUtils.isEmpty(password)) {
+      throw new AuthenticationException(
+          new javax.naming.AuthenticationException("password must be provided when userDn is set"));
+    }
     env.put(Context.SECURITY_AUTHENTICATION, DIGEST_MD5_AUTHENTICATION);
     // userDn should be a bare username for DIGEST-MD5
     env.put(Context.SECURITY_PRINCIPAL, userDn);

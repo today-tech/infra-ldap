@@ -105,8 +105,7 @@ public class MyCoolRequestControl extends AbstractRequestControlDirContextProces
       Control[] responseControls = ldapContext.getResponseControls();
 
       for (int i = 0; i < responseControls.length; i++) {
-         if (responseControls[i] instanceof SomeCoolResponseControl) {
-            SomeCoolResponseControl control = (SomeCoolResponseControl) responseControls[i];
+         if (responseControls[i] instanceof SomeCoolResponseControl control) {
             this.cookie = new MyCoolCookie(control.getCookie());
          }
       }
@@ -128,7 +127,7 @@ INFRA LDAP 通过 `PagedResultsControlExchangeDirContextProcessor` 在 `LdapCont
 
 以下示例展示了如何执行分页搜索：
 
-.使用 `PagedResultsControlDirContextProcessor` 分页
+.使用 `PagedResultsControlExchangeDirContextProcessor` 分页
 ====
 [source,java]
 [subs="verbatim,quotes"]
@@ -145,7 +144,7 @@ public List<String> getAllPersonNames() {
 
       @Override
       public List<String> doWithLdapOperations(LdapOperations operations) {
-        List<String> result = new LinkedList<String>();
+        List<String> result = new LinkedList<>();
 
         do {
           List<String> oneResult = operations.search(
@@ -165,4 +164,8 @@ public List<String> getAllPersonNames() {
 ====
 
 NOTE: 分页 Cookie 绑定到底层连接。同一分页搜索的每一页都必须使用同一个连接。
+
+分页请求默认将控制项标记为关键（`critical`）。如果服务器没有返回对应的响应控制项，处理器会抛出 `IllegalArgumentException`。请先检查各页是否共用连接，以及搜索是否跟随了转介。若允许在缺少响应控制项时结束分页，可使用 `new PagedResultsControlExchangeDirContextProcessor(pageSize, false)`；此时 `hasMore()` 返回 `false`。
+
+自定义 `ControlExchange` 时，`withResponse` 需要处理 `null`。服务器未返回匹配的控制项时，处理器会调用 `withoutResponse()`，其默认实现调用 `withResponse(null)`。
 

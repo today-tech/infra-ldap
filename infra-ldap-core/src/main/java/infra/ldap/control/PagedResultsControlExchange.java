@@ -26,6 +26,8 @@ import javax.naming.ldap.Control;
 import javax.naming.ldap.PagedResultsControl;
 import javax.naming.ldap.PagedResultsResponseControl;
 
+import infra.util.Assert;
+
 /**
  * A {@link ControlExchange} implementation for managing LDAP paged results request and
  * response controls.
@@ -54,7 +56,7 @@ public class PagedResultsControlExchange implements ControlExchange<PagedResults
   private final @Nullable PagedResultsResponseControl response;
 
   /**
-   * Constructs a new paged results control exchange with the specified page size
+   * Constructs a new paged results control exchange with the specified page size.
    *
    * @param pageSize the number of entries to return in each page
    */
@@ -64,13 +66,24 @@ public class PagedResultsControlExchange implements ControlExchange<PagedResults
   }
 
   /**
+   * Constructs a new paged results control exchange with the specified page size and
+   * critical.
+   * @param pageSize the number of entries to return in each page
+   * @param critical whether the control is critical.
+   */
+  public PagedResultsControlExchange(int pageSize, boolean critical) {
+    this.request = new LdapPagedResultsControl(pageSize, null, critical);
+    this.response = null;
+  }
+
+  /**
    * Constructs a new paged results control exchange with the specified request and
    * response controls.
    *
    * @param request the paged results request control
-   * @param response the paged results response control
+   * @param response the paged results response control, can be {@code null}
    */
-  PagedResultsControlExchange(LdapPagedResultsControl request, PagedResultsResponseControl response) {
+  PagedResultsControlExchange(LdapPagedResultsControl request, @Nullable PagedResultsResponseControl response) {
     this.request = request;
     this.response = response;
   }
@@ -98,13 +111,25 @@ public class PagedResultsControlExchange implements ControlExchange<PagedResults
    * This method creates a new {@link LdapPagedResultsControl} with the same page
    * size and criticality as the current request, but with the cookie from the provided
    * response. This prepares the control for requesting the next page of results.
-   *
-   * @param response the response control containing the cookie for the next page
+   * <p>
+   * If the response is {@code null}, then the server did not return a response control.
+   * Throws an {@link IllegalArgumentException} if the request control is critical, as a
+   * response control is required in that case. Otherwise, returns a new non-critical
+   * exchange with no cookie and no response, indicating that paging is complete.
+   * @param response the response control containing the cookie for the next page, or
+   * {@code null} if there is none
    * @return a new {@link PagedResultsControlExchange} with the updated request and the
    * provided response
+   * @throws IllegalArgumentException if the response is {@code null} and the request
+   * control is critical
    */
   @Override
-  public PagedResultsControlExchange withResponse(PagedResultsResponseControl response) {
+  public PagedResultsControlExchange withResponse(@Nullable PagedResultsResponseControl response) {
+    if (response == null) {
+      Assert.isTrue(!this.request.isCritical(),
+          "Cannot proceed without a response control when the request control is critical");
+      return new PagedResultsControlExchange(this.request.getPageSize(), false);
+    }
     LdapPagedResultsControl updated = new LdapPagedResultsControl(this.request.getPageSize(),
             response.getCookie(), this.request.isCritical());
     return new PagedResultsControlExchange(updated, response);

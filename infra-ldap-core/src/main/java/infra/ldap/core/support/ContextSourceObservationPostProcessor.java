@@ -29,7 +29,7 @@ import io.micrometer.observation.ObservationRegistry;
 
 /**
  * A {@link BeanPostProcessor} that makes any {@link ContextSource} bean observable by
- * Micrometer
+ * Micrometer.
  *
  * @author Josh Cummings
  */

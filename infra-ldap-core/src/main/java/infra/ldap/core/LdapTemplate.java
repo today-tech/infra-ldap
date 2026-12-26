@@ -72,7 +72,7 @@ import infra.logging.LoggerFactory;
  * <code>ignorePartialResultException</code> property to <code>true</code>. There is
  * currently no way of manually handling these referrals in the form of
  * <code>ReferralException</code>, i.e. either you get the exception (and your results are
- * lost) or all referrals are ignored (if the server is unable to handle them properly.
+ * lost) or all referrals are ignored (if the server is unable to handle them properly).
  * Neither is there any simple way to get notified that a
  * <code>PartialResultException</code> has been ignored (other than in the log).
  *
@@ -121,6 +121,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
    * @param contextSource the ContextSource to use.
    */
   public LdapTemplate(ContextSource contextSource) {
+    Assert.notNull(contextSource, "contextSource cannot be null");
     this.contextSource = contextSource;
   }
 
@@ -130,7 +131,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
    * @param contextSource the ContextSource.
    */
   public void setContextSource(ContextSource contextSource) {
-    Assert.notNull(contextSource, "contextSource is required");
+    Assert.notNull(contextSource, "contextSource cannot be null");
     this.contextSource = contextSource;
   }
 
@@ -143,9 +144,8 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
   }
 
   /**
-   * Set the ObjectDirectoryMapper instance to use.
-   *
-   * @param odm the ObejctDirectoryMapper to use.
+   * Set the {@link ObjectDirectoryMapper} instance to use.
+   * @param odm the {@link ObjectDirectoryMapper} to use.
    */
   public void setObjectDirectoryMapper(ObjectDirectoryMapper odm) {
     this.odm = odm;
@@ -388,7 +388,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
     catch (NameNotFoundException ex) {
       // It is possible to ignore errors caused by base not found
       if (this.ignoreNameNotFoundException) {
-        LOG.warn("Base context not found, ignoring: " + ex.getMessage());
+        LOG.warn("Base context not found, ignoring: {}", ex.getMessage());
       }
       else {
         exception = LdapUtils.convertLdapException(ex);
@@ -1073,7 +1073,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
       }
       ctx.unbind(name);
       if (LOG.isDebugEnabled()) {
-        LOG.debug("Entry " + name + " deleted");
+        LOG.debug("Entry {} deleted", name);
       }
     }
     catch (javax.naming.NamingException ex) {
@@ -1370,7 +1370,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
       return AuthenticationStatus.SUCCESS;
     }
     catch (Exception ex) {
-      LOG.debug("Authentication failed for entry with DN '" + entryIdentification.getAbsoluteName() + "'", ex);
+      LOG.debug("Authentication failed for entry with DN '{}'", entryIdentification.getAbsoluteName(), ex);
       errorCallback.execute(ex);
       return AuthenticationStatus.UNDEFINED_FAILURE;
     }
@@ -1560,8 +1560,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
     String encodedFilter = filter.encode();
 
     if (LOG.isDebugEnabled()) {
-      LOG.debug(
-              String.format("Searching - base=%1$s, finalFilter=%2$s, scope=%3$s", base, filter, searchControls));
+      LOG.debug("Searching - base={}, finalFilter={}, scope={}", base, filter, searchControls);
     }
 
     assureReturnObjFlagSet(searchControls);
@@ -1586,7 +1585,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
   @Override
   public <T> T findByDn(Name dn, final Class<T> clazz) {
     if (LOG.isDebugEnabled()) {
-      LOG.debug(String.format("Reading Entry at - %1$s", dn));
+      LOG.debug("Reading Entry at - {}", dn);
     }
 
     // Make sure the class is OK before doing the lookup
@@ -1599,7 +1598,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
       throw new OdmException(String.format("Entry %1$s does not have the required objectclasses ", dn));
     }
     if (LOG.isDebugEnabled()) {
-      LOG.debug(String.format("Found entry - %1$s", result));
+      LOG.debug("Found entry - {}", result);
     }
 
     return result;
@@ -1613,7 +1612,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
     Assert.notNull(entry, "Entry must not be null");
 
     if (LOG.isDebugEnabled()) {
-      LOG.debug(String.format("Creating entry - %1$s", entry));
+      LOG.debug("Creating entry - {}", entry);
     }
 
     Name id = this.odm.getId(entry);
@@ -1637,7 +1636,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
   public void update(Object entry) {
     Assert.notNull(entry, "Entry must not be null");
     if (LOG.isDebugEnabled()) {
-      LOG.debug(String.format("Updating entry - %1$s", entry));
+      LOG.debug("Updating entry - {}", entry);
     }
 
     Name originalId = this.odm.getId(entry);
@@ -1647,9 +1646,8 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
       // The DN has changed - remove the original entry and bind the new one
       // (because other data may have changed as well
       if (LOG.isDebugEnabled()) {
-        LOG.debug(String.format(
-                "Calculated DN of %s; of entry %s differs from explicitly specified one; %s - moving",
-                calculatedId, entry, originalId));
+        LOG.debug("Calculated DN of {}; of entry {} differs from explicitly specified one; {} - moving",
+            calculatedId, entry, originalId);
       }
 
       unbind(originalId);
@@ -1690,7 +1688,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
   public void delete(Object entry) {
     Assert.notNull(entry, "Entry must not be null");
     if (LOG.isDebugEnabled()) {
-      LOG.debug(String.format("Deleting %1$s", entry));
+      LOG.debug("Deleting {}", entry);
     }
 
     Name id = this.odm.getId(entry);
@@ -1737,8 +1735,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
     }
 
     if (LOG.isDebugEnabled()) {
-      LOG.debug(String.format("Searching - base=%1$s, finalFilter=%2$s, scope=%3$s", base, finalFilter,
-              searchControls));
+      LOG.debug("Searching - base={}, finalFilter={}, scope={}", base, finalFilter, searchControls);
     }
 
     List<T> result = search(localBase, finalFilter.encode(), searchControls, OPERATIONS).stream()
@@ -1747,7 +1744,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
             .toList();
 
     if (LOG.isDebugEnabled()) {
-      LOG.debug(String.format("Found %1$s Entries - %2$s", result.size(), result));
+      LOG.debug("Found {} Entries - {}", result.size(), result);
     }
 
     return result;
@@ -1794,7 +1791,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
    */
   @Override
   public <T> Stream<T> findForStream(LdapQuery query, Class<T> clazz) {
-    LdapQueryBuilder builder = LdapQueryBuilder.fromQuery(query);
+    LdapQueryBuilder builder = LdapQueryBuilder.withQuery(query);
     if (query.attributes() == null) {
       String[] attributes = this.odm.manageClass(clazz);
       builder.attributes(attributes);
@@ -1805,8 +1802,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
             .filter(Objects::nonNull);
   }
 
-  @Nullable
-  private <T> T unchecked(CheckedSupplier<T> supplier) {
+  private <T> @Nullable T unchecked(CheckedSupplier<T> supplier) {
     try {
       return supplier.get();
     }
@@ -1815,7 +1811,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
       if (!this.ignoreNameNotFoundException) {
         throw LdapUtils.convertLdapException(ex);
       }
-      LOG.warn("Base context not found, ignoring: " + ex.getMessage());
+      LOG.warn("Base context not found, ignoring: {}", ex.getMessage());
     }
     catch (PartialResultException ex) {
       // Workaround for AD servers not handling referrals correctly.
@@ -1850,15 +1846,15 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
   private enum AuthenticationStatus {
 
     /**
-     * Authentication was successful
+     * Authentication was successful.
      */
     SUCCESS(true),
     /**
-     * The user was not found
+     * The user was not found.
      */
     EMPTYRESULT(false),
     /**
-     * Authentication failed for other reason
+     * Authentication failed for other reason.
      */
     UNDEFINED_FAILURE(false);
 
@@ -1869,7 +1865,7 @@ public class LdapTemplate implements LdapOperations, InitializingBean {
     }
 
     /**
-     * Return true if the authentication attempt was successful
+     * Return true if the authentication attempt was successful.
      *
      * @return true if the authentication attempt was successful
      */

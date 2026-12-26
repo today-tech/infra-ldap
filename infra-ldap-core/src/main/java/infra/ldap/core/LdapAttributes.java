@@ -19,6 +19,8 @@
 package infra.ldap.core;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
 
 import javax.naming.Name;
 import javax.naming.NamingEnumeration;
@@ -70,6 +72,9 @@ public class LdapAttributes extends BasicAttributes {
   // colon,
   // and
   // less-than
+
+  // SAFE-STRING (RFC 2849), but allowing non-ASCII characters
+  private static final Pattern SAFE_VALUE = Pattern.compile("(?:[^ \\x00\\x0A\\x0D\\x3A\\x3C][^\\x00\\x0A\\x0D]*)?");
 
   /**
    * Distinguished name to which the object is bound.
@@ -133,9 +138,23 @@ public class LdapAttributes extends BasicAttributes {
 
   /**
    * Returns a string representation of the object in LDIF format.
+   * <p>
+   * Attribute values that are not safe to write on a single line, that is, values that
+   * contain NUL, LF or CR or that begin with a space, a colon or a less-than sign, are
+   * written base-64 encoded (<code>id:: value</code>) as RFC 2849 requires. Attribute
+   * IDs and the line length are not checked, so attribute IDs must come from a trusted
+   * source.
+   * <p>
+   * This method is a convenience for debugging and simple use cases. It is not a
+   * general purpose LDIF writer, and the choice of how to encode output should not be
+   * made by {@link Object#toString()}.
    *
    * @return {@link java.lang.String} formated to RFC2849 LDIF specifications.
+   * @deprecated in favor of a dedicated LDIF writer; this method is not
+   * intended for producing LDIF that is exchanged with other systems
    */
+  @Deprecated
+  @Override
   public String toString() {
     StringBuilder sb = new StringBuilder();
 
@@ -144,7 +163,8 @@ public class LdapAttributes extends BasicAttributes {
       LdapName dn = getName();
 
       if (!dn.toString().matches(SAFE_INIT_CHAR + SAFE_CHAR + "*")) {
-        sb.append("dn:: " + LdapEncoder.printBase64Binary(dn.toString().getBytes()) + "\n");
+        sb.append(
+            "dn:: " + LdapEncoder.printBase64Binary(dn.toString().getBytes(StandardCharsets.UTF_8)) + "\n");
       }
       else {
         sb.append("dn: " + getDN() + "\n");
@@ -160,7 +180,7 @@ public class LdapAttributes extends BasicAttributes {
           Object value = values.next();
 
           if (value instanceof String) {
-            sb.append(attribute.getID() + ": " + (String) value + "\n");
+            appendValue(sb, attribute.getID(), (String) value);
 
           }
           else if (value instanceof byte[]) {
@@ -172,7 +192,7 @@ public class LdapAttributes extends BasicAttributes {
 
           }
           else {
-            sb.append(attribute.getID() + ": " + value + "\n");
+            appendValue(sb, attribute.getID(), String.valueOf(value));
           }
         }
       }
@@ -184,6 +204,15 @@ public class LdapAttributes extends BasicAttributes {
     }
 
     return sb.toString();
+  }
+
+  private static void appendValue(StringBuilder sb, String id, String value) {
+    if (SAFE_VALUE.matcher(value).matches()) {
+      sb.append(id + ": " + value + "\n");
+    }
+    else {
+      sb.append(id + ":: " + LdapEncoder.printBase64Binary(value.getBytes(StandardCharsets.UTF_8)) + "\n");
+    }
   }
 
 }

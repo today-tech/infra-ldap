@@ -19,3 +19,4 @@
 * xref:utilities.adoc[]
 * xref:testing.adoc[]
 * xref:faq.adoc[]
+* xref:observability.adoc[]

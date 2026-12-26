@@ -71,13 +71,13 @@ import infra.ldap.support.LdapUtils;
  */
 public abstract class AbstractTlsDirContextAuthenticationStrategy implements DirContextAuthenticationStrategy {
 
-  /** Hostname verifier to use for cert subject validation */
+  /** Hostname verifier to use for cert subject validation. */
   private @Nullable HostnameVerifier hostnameVerifier;
 
-  /** Flag to cause graceful shutdown required by some LDAP DSAs */
+  /** Flag to cause graceful shutdown required by some LDAP DSAs. */
   private boolean shutdownTlsGracefully = false;
 
-  /** SSL socket factory to use for startTLS negotiation */
+  /** SSL socket factory to use for startTLS negotiation. */
   private @Nullable SSLSocketFactory sslSocketFactory;
 
   /**
@@ -111,6 +111,17 @@ public abstract class AbstractTlsDirContextAuthenticationStrategy implements Dir
    */
   public void setSslSocketFactory(final SSLSocketFactory sslSocketFactory) {
     this.sslSocketFactory = sslSocketFactory;
+  }
+
+  /**
+   * Copy the TLS settings of this strategy to another one, so that a strategy derived
+   * from this one negotiates TLS in exactly the same way.
+   * @param target the strategy to copy the settings to
+   */
+  void copyTlsSettingsTo(AbstractTlsDirContextAuthenticationStrategy target) {
+    target.hostnameVerifier = this.hostnameVerifier;
+    target.shutdownTlsGracefully = this.shutdownTlsGracefully;
+    target.sslSocketFactory = this.sslSocketFactory;
   }
 
   /*

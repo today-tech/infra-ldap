@@ -25,7 +25,7 @@ import infra.ldap.odm.core.ObjectDirectoryMapper;
 import infra.ldap.support.LdapUtils;
 
 /**
- * A converer from {@link String} to {@link Name}.
+ * A converter from {@link String} to {@link Name}.
  *
  * <p>
  * Helpful for {@link ObjectDirectoryMapper} for

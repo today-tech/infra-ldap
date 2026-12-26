@@ -29,6 +29,8 @@ import javax.naming.Name;
 import infra.ldap.filter.Filter;
 
 /**
+ * Default implementation of {@link AppendableContainerCriteria}.
+ *
  * @author Mattias Hellborg Arthursson
  */
 class DefaultContainerCriteria implements AppendableContainerCriteria {

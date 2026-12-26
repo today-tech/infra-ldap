@@ -28,7 +28,7 @@ import infra.ldap.odm.core.ObjectDirectoryMapper;
 import infra.ldap.odm.core.impl.DefaultObjectDirectoryMapper;
 
 /**
- * Configuration class for {@link ObjectDirectoryMapper}
+ * Configuration class for {@link ObjectDirectoryMapper}.
  *
  * @author Josh Cummings
  */

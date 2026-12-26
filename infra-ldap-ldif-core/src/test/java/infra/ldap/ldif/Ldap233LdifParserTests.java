@@ -32,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * @author Mattias Hellborg Arthursson
  */
+@SuppressWarnings("deprecation")
 public class Ldap233LdifParserTests {
 
   /**

@@ -132,7 +132,7 @@ public class SingleContextSource implements ContextSource, DisposableBean {
    * created instance. This makes sure the same connection will be used for all
    * operations inside the LdapOperationsCallback, which is particularly useful when
    * working with e.g. Paged Results as these typically require the exact same
-   * connection to be used for all requests involving the same cookie.. The
+   * connection to be used for all requests involving the same cookie. The
    * SingleContextSource instance will be properly disposed of once the operation has
    * been completed.
    *
@@ -189,8 +189,7 @@ public class SingleContextSource implements ContextSource, DisposableBean {
      * @see java.lang.reflect.InvocationHandler#invoke(java.lang.Object,
      * java.lang.reflect.Method, java.lang.Object[])
      */
-    @Nullable
-    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+    public @Nullable Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
 
       String methodName = method.getName();
       if (methodName.equals("getTargetContext")) {

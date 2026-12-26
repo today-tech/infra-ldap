@@ -84,7 +84,7 @@ public final class LdapEncoder {
   private LdapEncoder() {
   }
 
-  protected static String toTwoCharHex(char c) {
+  static String toTwoCharHex(char c) {
 
     String raw = Integer.toHexString(c).toUpperCase(Locale.ROOT);
 
@@ -143,8 +143,8 @@ public final class LdapEncoder {
    * @param value the value to escape.
    * @return The escaped value.
    */
-  @Nullable
-  public static String nameEncode(@Nullable String value) {
+  public static @Nullable String nameEncode(@Nullable String value) {
+
     if (value == null) {
       return null;
     }
@@ -191,8 +191,7 @@ public final class LdapEncoder {
    * @return The decoded value as a string.
    * @throws BadLdapGrammarException
    */
-  @Nullable
-  public static String nameDecode(String value) throws BadLdapGrammarException {
+  public static @Nullable String nameDecode(String value) throws BadLdapGrammarException {
 
     if (value == null) {
       return null;

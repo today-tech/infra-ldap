@@ -14,7 +14,7 @@
 [source,java]
 [subs="verbatim,quotes"]
 ----
-NamingEnumeration search(Name name, String filterExpr, Object[] filterArgs, SearchControls ctls)
+NamingEnumeration search(Name name, String filterExpr, Object[] filterArgs, SearchControls ctls);
 ----
 ====
 
@@ -79,7 +79,7 @@ public class PersonRepoImpl implements PersonRepo {
       };
 
       CollectingNameClassPairCallbackHandler handler =
-         **new ContextMapperCallbackHandler(new PersonContextMapper()**);
+         **new ContextMapperCallbackHandler(new PersonContextMapper())**;
 
       ldapTemplate.search(executor, handler);
       return handler.getList();
@@ -111,7 +111,7 @@ public interface ContextExecutor {
 [source,java]
 [subs="verbatim,quotes"]
 ----
-Object lookupLink(Name name)
+Object lookupLink(Name name);
 ----
 ====
 

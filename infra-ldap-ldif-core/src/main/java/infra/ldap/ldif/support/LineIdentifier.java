@@ -22,8 +22,11 @@ package infra.ldap.ldif.support;
  * Enumeration declaring possible event types when parsing LDIF files.
  *
  * @author Keith Barlow
+ * @deprecated in favor of {@link infra.ldap.ldif.parser.StrictLdifParser},
+ * which does not need it
  */
 
+@Deprecated(since = "1.0")
 public enum LineIdentifier {
 
   /**

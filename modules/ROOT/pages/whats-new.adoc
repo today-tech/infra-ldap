@@ -9,4 +9,14 @@ INFRA LDAP 基于 TODAY Infrastructure。添加 `cn.infra-tech:infra-ldap-core` 
 == 核心功能
 
 * https://github.com/spring-projects/spring-ldap/issues/1404[gh-1404]：`LdapClient` 的搜索 API 增加了 `map()`、`single()`、`optional()`、`list()` 和 `stream()` 方法。
+* xref:query-builder-advanced.adoc#filter-criteria[查询构建器]支持二进制值匹配，并按 RFC 4512 检查过滤器中的属性名。
+* `LdapClient.Builder.dirContextPostProcessor` 可为每个 `DirContextAdapter` 配置 xref:dirobjectfactory.adoc#customizing-modification-item-calculation[多值属性修改规则]。
+* xref:ldif-parsing.adoc[`StrictLdifParser`] 按 UTF-8 读取 LDIF 内容记录，支持长度限制和自定义验证。
+
+== 升级注意事项
+
+* xref:configuration.adoc#tls[用户认证]与应用的 EXTERNAL 证书认证分开处理。指定非空 DN 时，简单绑定拒绝空密码。
+* xref:processing-the-dircontext.adoc#paged-search-results[分页请求]默认要求服务器返回分页响应控制项；缺失时抛出 `IllegalArgumentException`。
+* `DigestMd5DirContextAuthenticationStrategy` 已弃用。根据 https://www.rfc-editor.org/rfc/rfc6331.html[RFC 6331]，DIGEST-MD5 已过时。建议使用 `DefaultTlsDirContextAuthenticationStrategy` 或 `ldaps://` 上的简单绑定。
+* `LdifParser` 及其旧解析策略已弃用。使用 `LdapTestUtils` 通过 `ContextSource` 导入数据时，请检查文件是否只包含符合要求的 LDIF 内容记录。
 

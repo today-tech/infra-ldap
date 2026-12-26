@@ -138,7 +138,7 @@ public class PersonRepoImpl implements PersonRepo {
 ----
 ====
 
-NOTE: `LdapQueryBuilder` 及其相关类除了简化复杂搜索参数的构造，也会对过滤条件中的特殊字符进行转义，避免用户输入被解释为过滤器语法。
+NOTE: `LdapQueryBuilder` 在构造过滤条件时会转义属性值中的特殊字符，避免把用户输入解释为过滤器语法。属性名按 xref:query-builder-advanced.adoc#filter-criteria[RFC 4512 属性描述]校验。请由应用指定允许查询的属性，避免让用户任意选择属性名。
 
 NOTE: `LdapClient` 提供多个搜索重载。大多数情况下，建议使用接受 `LdapQuery` 的方法。
 

@@ -34,6 +34,8 @@ import infra.ldap.transaction.compensating.support.DefaultTempEntryRenamingStrat
 import infra.ldap.transaction.compensating.support.DifferentSubtreeTempEntryRenamingStrategy;
 
 /**
+ * Parses the {@code transaction-manager} element.
+ *
  * @author Mattias Hellborg Arthursson
  */
 public class TransactionManagerParser implements BeanDefinitionParser {

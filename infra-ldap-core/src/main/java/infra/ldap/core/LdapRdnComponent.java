@@ -91,10 +91,9 @@ public class LdapRdnComponent implements Comparable, Serializable {
       this.key = key;
     }
     else {
-      LOG.warn("\"" + caseFold + "\" invalid property value for " + DistinguishedName.KEY_CASE_FOLD_PROPERTY
-              + "; expected \"" + DistinguishedName.KEY_CASE_FOLD_LOWER + "\", \""
-              + DistinguishedName.KEY_CASE_FOLD_UPPER + "\", or \"" + DistinguishedName.KEY_CASE_FOLD_NONE
-              + "\"");
+      LOG.warn("\"{}\" invalid property value for {}; expected \"{}\", \"{}\", or \"{}\"", caseFold,
+          DistinguishedName.KEY_CASE_FOLD_PROPERTY, DistinguishedName.KEY_CASE_FOLD_LOWER,
+          DistinguishedName.KEY_CASE_FOLD_UPPER, DistinguishedName.KEY_CASE_FOLD_NONE);
       this.key = key.toLowerCase(Locale.ROOT);
     }
     if (decodeValue) {
@@ -159,6 +158,7 @@ public class LdapRdnComponent implements Comparable, Serializable {
   }
 
   /**
+   * Return the LdapRdn as a string where the value is LDAP-encoded.
    * @return The LdapRdn as a string where the value is LDAP-encoded.
    */
   public String getLdapEncoded() {
@@ -168,7 +168,7 @@ public class LdapRdnComponent implements Comparable, Serializable {
   /**
    * Get a String representation of this instance for use in URLs.
    *
-   * @return a properly URL encoded representation of this instancs.
+   * @return a properly URL encoded representation of this instance.
    */
   public String encodeUrl() {
     // Use the URI class to properly URL encode the value.

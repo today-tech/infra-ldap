@@ -37,7 +37,7 @@ import infra.util.Assert;
  * before creating the actual target object. This approach is particularly useful for
  * integration testing purposes - the idea is to have particular EC2 images prepared for
  * running integration tests against certain server configurations, enabling integration
- * tests aimed at e.g. a particluar DB server to run transparently at the computer of each
+ * tests aimed at e.g. a particular DB server to run transparently at the computer of each
  * individual developer without having to have the actual server software installed on
  * their computers.
  * <p>
@@ -48,7 +48,11 @@ import infra.util.Assert;
  * configure the created instance appropriately.
  *
  * @author Mattias Hellborg Arthursson
+ * @deprecated with no replacement in INFRA LDAP; use
+ * <a href="https://java.testcontainers.org/">Testcontainers</a> to run a real LDAP server
+ * for integration tests. This class is scheduled for removal.
  */
+@Deprecated(since = "1.0", forRemoval = true)
 public abstract class AbstractEc2InstanceLaunchingFactoryBean extends AbstractFactoryBean {
 
   private static final int INSTANCE_START_SLEEP_TIME = 1000;
@@ -125,7 +129,7 @@ public abstract class AbstractEc2InstanceLaunchingFactoryBean extends AbstractFa
     Assert.hasLength(this.keypairName, "KeyName must be set");
     Assert.hasLength(this.groupName, "GroupName must be set");
 
-    LOG.info("Launching EC2 instance for image: " + this.imageName);
+    LOG.info("Launching EC2 instance for image: {}", this.imageName);
 
     Jec2 jec2 = new Jec2(this.awsKey, this.awsSecretKey);
     LaunchConfiguration launchConfiguration = new LaunchConfiguration(this.imageName);
@@ -145,8 +149,7 @@ public abstract class AbstractEc2InstanceLaunchingFactoryBean extends AbstractFa
     if (this.instance.isRunning()) {
       LOG.info("EC2 instance is now running");
       if (this.preparationSleepTime > 0) {
-        LOG.info("Sleeping " + this.preparationSleepTime
-                + "ms allowing instance services to start up properly.");
+        LOG.info("Sleeping {}ms allowing instance services to start up properly.", this.preparationSleepTime);
         Thread.sleep(this.preparationSleepTime);
         LOG.info("Instance prepared - proceeding");
       }

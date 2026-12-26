@@ -31,15 +31,14 @@ import javax.naming.ldap.PagedResultsResponseControl;
 import javax.naming.ldap.SortControl;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.mock;
-import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 /**
  * @author Josh Cummings
+ * @author Ngoc Nhan
  */
 class PagedResultsControlExchangeDirContextProcessorTests {
 
@@ -49,12 +48,14 @@ class PagedResultsControlExchangeDirContextProcessorTests {
 
   @BeforeEach
   void setUp() {
-    this.tested = new PagedResultsControlExchangeDirContextProcessor(20);
-    this.ldapContextMock = mock(LdapContext.class);
+    this.ldapContextMock = mock();
   }
 
   @Test
   void preProcessWhenPagedRequestControlsThenReplaces() throws Exception {
+
+    this.defaultCriticalPagedResultsControlExchangeDirContextProcessor();
+
     Control[] request = new Control[] { new PagedResultsControl(15, false) };
     given(this.ldapContextMock.getRequestControls()).willReturn(request);
     this.tested.preProcess(this.ldapContextMock);
@@ -64,10 +65,14 @@ class PagedResultsControlExchangeDirContextProcessorTests {
     assertThat(controls).hasSize(1);
     assertThat(controls[0]).isInstanceOf(PagedResultsControl.class);
     assertThat(this.tested.getExchange().getRequest()).isSameAs(controls[0]);
+    assertThat(this.tested.getExchange().getRequest().isCritical()).isTrue();
   }
 
   @Test
   void preProcessWhenNoRequestControlsThenAdds() throws Exception {
+
+    this.defaultCriticalPagedResultsControlExchangeDirContextProcessor();
+
     this.tested.preProcess(this.ldapContextMock);
     ArgumentCaptor<Control[]> captor = ArgumentCaptor.forClass(Control[].class);
     verify(this.ldapContextMock).setRequestControls(captor.capture());
@@ -77,6 +82,9 @@ class PagedResultsControlExchangeDirContextProcessorTests {
 
   @Test
   void preProcessWhenRequestControlsThenAdds() throws Exception {
+
+    this.defaultCriticalPagedResultsControlExchangeDirContextProcessor();
+
     Control[] request = new Control[] { new SortControl("key", true) };
     given(this.ldapContextMock.getRequestControls()).willReturn(request);
     this.tested.preProcess(this.ldapContextMock);
@@ -89,15 +97,10 @@ class PagedResultsControlExchangeDirContextProcessorTests {
   }
 
   @Test
-  void postProcessWhenNoResponseThenIgnores() throws Exception {
-    given(this.ldapContextMock.getResponseControls()).willReturn(null);
-    ControlExchange<?, ?> exchange = spy(this.tested.getExchange());
-    this.tested.postProcess(this.ldapContextMock);
-    verify(exchange, times(0)).withResponse(any());
-  }
-
-  @Test
   void postProcessWhenResponsesThenUsesPagedResultsResponseControl() throws Exception {
+
+    this.defaultCriticalPagedResultsControlExchangeDirContextProcessor();
+
     byte resultSize = 64;
     byte[] cookie = new byte[3];
     byte[] prefix = new byte[] { 30, 5, 2, 1, resultSize, 4, (byte) cookie.length };
@@ -112,6 +115,72 @@ class PagedResultsControlExchangeDirContextProcessorTests {
     assertThat(this.tested.hasMore()).isTrue();
     assertThat(this.tested.getExchange().getResponse().getResultSize()).isEqualTo(resultSize);
     assertThat(this.tested.getExchange().getResponse().getCookie()).isEqualTo(cookie);
+  }
+
+  @Test
+  void preProcessWhenNonCriticalPagedRequestControlsThenReplaces() throws Exception {
+
+    this.nonCriticalPagedResultsControlExchangeDirContextProcessor();
+
+    Control[] request = new Control[] { new PagedResultsControl(15, false) };
+    given(this.ldapContextMock.getRequestControls()).willReturn(request);
+    this.tested.preProcess(this.ldapContextMock);
+
+    ArgumentCaptor<Control[]> captor = ArgumentCaptor.forClass(Control[].class);
+    verify(this.ldapContextMock).setRequestControls(captor.capture());
+    Control[] controls = captor.getValue();
+
+    assertThat(controls).hasSize(1);
+    assertThat(controls[0]).isInstanceOf(PagedResultsControl.class);
+    assertThat(this.tested.getExchange().getRequest()).isSameAs(controls[0]);
+    assertThat(this.tested.getExchange().getRequest().isCritical()).isFalse();
+  }
+
+  @Test
+  void postProcessWhenCriticalRequestAndNoResponseThenThrowsException() {
+
+    this.defaultCriticalPagedResultsControlExchangeDirContextProcessor();
+
+    assertThatExceptionOfType(IllegalArgumentException.class)
+      .isThrownBy(() -> this.tested.postProcess(this.ldapContextMock))
+      .withMessage("Cannot proceed without a response control when the request control is critical");
+  }
+
+  @Test
+  void postProcessWhenNonCriticalRequestAndNoResponseThenCompletes() throws Exception {
+
+    this.nonCriticalPagedResultsControlExchangeDirContextProcessor();
+
+    this.tested.postProcess(this.ldapContextMock);
+    assertThat(this.tested.getExchange().getResponse()).isNull();
+    assertThat(this.tested.hasMore()).isFalse();
+  }
+
+  @Test
+  void withoutResponseWhenNonCriticalThenDropsCookieAndStaysNonCritical() {
+
+    PagedResultsResponseControl response = mock();
+    given(response.getCookie()).willReturn(new byte[] { 1, 2, 3 });
+    PagedResultsControlExchange withCookie = new PagedResultsControlExchange(20, false).withResponse(response);
+
+    ControlExchange<PagedResultsControl, PagedResultsResponseControl> result = withCookie.withoutResponse();
+
+    assertThat(withCookie.getRequest().getEncodedValue())
+      .isNotEqualTo(new PagedResultsControlExchange(20, false).getRequest().getEncodedValue());
+    assertThat(result.getResponse()).isNull();
+    assertThat(result.getRequest().isCritical()).isFalse();
+    assertThat(result.getRequest().getEncodedValue())
+      .isEqualTo(new PagedResultsControlExchange(20, false).getRequest().getEncodedValue());
+  }
+
+  private void defaultCriticalPagedResultsControlExchangeDirContextProcessor() {
+
+    this.tested = new PagedResultsControlExchangeDirContextProcessor(20);
+  }
+
+  private void nonCriticalPagedResultsControlExchangeDirContextProcessor() {
+
+    this.tested = new PagedResultsControlExchangeDirContextProcessor(20, false);
   }
 
 }

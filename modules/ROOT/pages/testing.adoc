@@ -6,13 +6,17 @@
 * xref:testing.adoc#infra-ldap-testing-embedded-server[使用嵌入式服务器]
 * xref:testing.adoc#infra-ldap-testing-apacheds[ApacheDS]
 * xref:testing.adoc#infra-ldap-testing-unboundid[UnboundID]
+* xref:testing.adoc#infra-ldap-testing-testcontainers[使用 Testcontainers 运行 OpenLDAP]
+* xref:testing.adoc#infra-ldap-testing-ec2-migration[从 EC2 工厂 Bean 迁移]
 
 [[infra-ldap-testing-embedded-server]]
 == 使用嵌入式服务器
 
 `infra-ldap-test` 提供基于 https://directory.apache.org/apacheds/[ApacheDS] 或 https://www.ldap.com/unboundid-ldap-sdk-for-java[UnboundID] 的嵌入式 LDAP 服务器。
 
-NOTE: `infra-ldap-test` 兼容 ApacheDS 1.5.5，不支持较新版本的 ApacheDS。
+NOTE: `infra-ldap-test` 兼容 ApacheDS {apacheds-version}，不支持较新版本的 ApacheDS。
+
+嵌入式 ApacheDS 和 UnboundID 默认只监听回环地址。通过 `LdapTestUtils.loadLdif(ContextSource, Resource)` 导入测试数据时，文件须符合 xref:ldif-parsing.adoc[严格 LDIF 解析规则]。
 
 首先添加 `infra-ldap-test` 依赖。
 
@@ -48,42 +52,42 @@ testImplementation "cn.infra-tech:infra-ldap-test:{project-version}"
 Maven 示例：
 
 ====
-[source,xml]
+[source,xml,subs="+attributes"]
 ----
 <dependency>
     <groupId>org.apache.directory.server</groupId>
     <artifactId>apacheds-core</artifactId>
-    <version>1.5.5</version>
+    <version>{apacheds-version}</version>
     <scope>test</scope>
 </dependency>
 <dependency>
     <groupId>org.apache.directory.server</groupId>
     <artifactId>apacheds-core-entry</artifactId>
-    <version>1.5.5</version>
+    <version>{apacheds-version}</version>
     <scope>test</scope>
 </dependency>
 <dependency>
     <groupId>org.apache.directory.server</groupId>
     <artifactId>apacheds-protocol-shared</artifactId>
-    <version>1.5.5</version>
+    <version>{apacheds-version}</version>
     <scope>test</scope>
 </dependency>
 <dependency>
     <groupId>org.apache.directory.server</groupId>
     <artifactId>apacheds-protocol-ldap</artifactId>
-    <version>1.5.5</version>
+    <version>{apacheds-version}</version>
     <scope>test</scope>
 </dependency>
 <dependency>
     <groupId>org.apache.directory.server</groupId>
     <artifactId>apacheds-server-jndi</artifactId>
-    <version>1.5.5</version>
+    <version>{apacheds-version}</version>
     <scope>test</scope>
 </dependency>
 <dependency>
     <groupId>org.apache.directory.shared</groupId>
     <artifactId>shared-ldap</artifactId>
-    <version>0.9.15</version>
+    <version>{shared-ldap-version}</version>
     <scope>test</scope>
 </dependency>
 ----
@@ -93,14 +97,14 @@ Gradle 示例：
 
 ====
 [source,groovy]
-[subs="verbatim,quotes"]
+[subs="verbatim,quotes,attributes"]
 ----
-testCompile "org.apache.directory.server:apacheds-core:1.5.5",
-            "org.apache.directory.server:apacheds-core-entry:1.5.5",
-            "org.apache.directory.server:apacheds-protocol-shared:1.5.5",
-            "org.apache.directory.server:apacheds-protocol-ldap:1.5.5",
-            "org.apache.directory.server:apacheds-server-jndi:1.5.5",
-            "org.apache.directory.shared:shared-ldap:0.9.15"
+testImplementation "org.apache.directory.server:apacheds-core:{apacheds-version}"
+testImplementation "org.apache.directory.server:apacheds-core-entry:{apacheds-version}"
+testImplementation "org.apache.directory.server:apacheds-protocol-shared:{apacheds-version}"
+testImplementation "org.apache.directory.server:apacheds-protocol-ldap:{apacheds-version}"
+testImplementation "org.apache.directory.server:apacheds-server-jndi:{apacheds-version}"
+testImplementation "org.apache.directory.shared:shared-ldap:{shared-ldap-version}"
 ----
 ====
 
@@ -158,12 +162,12 @@ testCompile "org.apache.directory.server:apacheds-core:1.5.5",
 Maven 示例：
 
 ====
-[source,xml]
+[source,xml,subs="+attributes"]
 ----
 <dependency>
     <groupId>com.unboundid</groupId>
     <artifactId>unboundid-ldapsdk</artifactId>
-    <version>3.1.1</version>
+    <version>{unboundid-ldapsdk-version}</version>
     <scope>test</scope>
 </dependency>
 ----
@@ -173,9 +177,9 @@ Gradle 示例：
 
 ====
 [source,groovy]
-[subs="verbatim,quotes"]
+[subs="verbatim,quotes,attributes"]
 ----
-testCompile "com.unboundid:unboundid-ldapsdk:3.1.1"
+testImplementation "com.unboundid:unboundid-ldapsdk:{unboundid-ldapsdk-version}"
 ----
 ====
 
@@ -184,12 +188,11 @@ testCompile "com.unboundid:unboundid-ldapsdk:3.1.1"
 ====
 [source,java]
 ----
-@Bean
+@Bean(initMethod = "start", destroyMethod = "close")
 EmbeddedLdapServer embeddedLdapServer() {
     return EmbeddedLdapServer.withPartitionSuffix("dc=jayway,dc=se")
         .partitionName("jayway")
         .port(18881)
-        .configurationCustomizer((config) -> config.setCodeLogDetails(tempLogFile, true))
         .build();
 }
 ----
@@ -228,3 +231,44 @@ Bean 配置示例如下：
 ====
 
 `infra.ldap.test.unboundid.LdapTestUtils` 也提供在代码中操作嵌入式服务器的方法。
+
+[[infra-ldap-testing-testcontainers]]
+== 使用 Testcontainers 运行 OpenLDAP
+
+验证分页、StartTLS 或服务器特有的控制项时，可以用 https://java.testcontainers.org/[Testcontainers] 启动真实的 LDAP 服务器。下面的 JUnit Jupiter 示例使用与本项目集成测试相同的 OpenLDAP 镜像，并通过摘要固定版本。镜像只提供 `linux/amd64`，其他架构的 Docker 环境需要支持该平台。
+
+[source,java]
+----
+@Testcontainers
+class OpenLdapTests {
+    @Container
+    static final GenericContainer<?> openldap = new GenericContainer<>(DockerImageName.parse(
+            "ghcr.io/rroemhild/docker-test-openldap"
+            + "@sha256:27e88556a13358120ae6df406f0e9ebf9e40c6bc36d5a66dc5c6f174f6d1ea95"))
+            .withCreateContainerCmdModifier(cmd -> cmd.withPlatform("linux/amd64"))
+            .withExposedPorts(10389)
+            .waitingFor(Wait.forListeningPort());
+
+    @Test
+    void bind() throws Exception {
+        LdapContextSource source = new LdapContextSource();
+        source.setUrl("ldap://" + openldap.getHost() + ":" + openldap.getMappedPort(10389));
+        source.setBase("dc=planetexpress,dc=com");
+        source.setUserDn("cn=admin,dc=planetexpress,dc=com");
+        source.setPassword("GoodNewsEveryone");
+        source.afterPropertiesSet();
+        source.getReadOnlyContext().close();
+    }
+}
+----
+
+运行本项目的 `./gradlew :infra-ldap-integration-tests-openldap:test` 可验证简单绑定、分页和 StartTLS。Docker 不可用时，这组测试会自动跳过。
+
+[[infra-ldap-testing-ec2-migration]]
+== 从 EC2 工厂 Bean 迁移
+
+`ContextSourceEc2InstanceLaunchingFactoryBean` 和 `AbstractEc2InstanceLaunchingFactoryBean` 依赖已停止维护的工具，现已弃用，后续版本将移除。
+
+. 将原先的 AMI 换成运行相同 LDAP 服务并包含所需测试数据的容器镜像。
+. 用 Testcontainers 管理容器的启动、就绪检查和停止，移除测试配置中的 AWS 密钥、安全组和密钥对等 EC2 参数。
+. 从容器读取主机名和映射端口，创建 `LdapContextSource`，并按测试目录设置 `userDn`、`password` 和 `base`。
