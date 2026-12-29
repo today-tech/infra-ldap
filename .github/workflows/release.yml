@@ -1,0 +1,102 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: github.repository == 'today-tech/infra-ldap' && !github.event.deleted
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release-version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read release version
+        id: release-version
+        uses: ./.github/actions/read-version
+      - name: Validate tag and dependencies
+        env:
+          VERSION: ${{ steps.release-version.outputs.version }}
+        run: |
+          if [[ "$GITHUB_REF_NAME" != "v$VERSION" || "$VERSION" == *SNAPSHOT ]]; then
+            echo '标签必须为 v<版本号>，且 gradle.properties 中的版本不能是快照。' >&2
+            exit 1
+          fi
+          if grep -Eq '^[[:space:]]*infraVersion[[:space:]]*[=:].*-SNAPSHOT[[:space:]]*$' buildSrc/gradle.properties; then
+            echo '正式版需要使用已发布的 TODAY Infrastructure 版本。' >&2
+            exit 1
+          fi
+
+  verify:
+    needs: validate
+    uses: ./.github/workflows/ci.yaml
+
+  build-and-stage-release:
+    name: Build and Stage Release
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: maven-central
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-java-gradle
+      - name: Publish to Maven Central
+        uses: ./.github/actions/publish-maven-central
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.SNAPSHOTS_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.SNAPSHOTS_TOKEN }}
+          ORG_GRADLE_PROJECT_signingKey: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          SIGNING_KEY_ID: ${{ secrets.SIGNID }}
+          ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.SIGNPWD }}
+      - name: Upload release reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-reports
+          path: build/maven-central-publishing/
+          if-no-files-found: error
+
+  await-release-sync:
+    name: Await Release Sync
+    needs: [validate, build-and-stage-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-reports
+          path: release-reports
+      - uses: ./.github/actions/await-maven-central
+        with:
+          version: ${{ needs.validate.outputs.version }}
+          staging-root: release-reports
+
+  build-release-docs:
+    name: Archive versioned documentation
+    needs: [validate, await-release-sync]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-java-gradle
+      - run: ./gradlew --no-daemon --stacktrace docsZip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-${{ needs.validate.outputs.version }}
+          path: build/distributions/*-docs.zip
+          if-no-files-found: error

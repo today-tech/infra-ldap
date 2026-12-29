@@ -1,0 +1,42 @@
+name: Coveralls
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: &docs
+      - 'readme.adoc'
+      - 'modules/**'
+      - 'src/docs/**'
+      - 'antora*.yml'
+      - 'package*.json'
+      - '.github/workflows/refresh-docs.yml'
+      - '.gitignore'
+  pull_request:
+    branches: [main, 'dev/**', 'fix/**', 'feat/**', 'feature/**']
+    paths-ignore: *docs
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  code-coverage:
+    if: github.repository == 'today-tech/infra-ldap'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-java-gradle
+      - name: Test Coverage
+        run: ./gradlew -DCI=true --no-daemon --no-parallel --stacktrace testCodeCoverageReport
+      - name: Report coverage to Coveralls
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          file: build/reports/jacoco/testCodeCoverageReport/testCodeCoverageReport.xml
+          format: jacoco

@@ -1,0 +1,15 @@
+name: Publish to Maven Central
+description: Sign and publish the INFRA LDAP libraries using the maven-central environment
+runs:
+  using: composite
+  steps:
+    - name: Publish to Maven Central
+      shell: bash
+      run: |
+        : "${ORG_GRADLE_PROJECT_mavenCentralUsername:?缺少 Maven Central 用户名}"
+        : "${ORG_GRADLE_PROJECT_mavenCentralPassword:?缺少 Maven Central 令牌}"
+        : "${ORG_GRADLE_PROJECT_signingKey:?缺少签名密钥}"
+        if [[ -n "${SIGNING_KEY_ID:-}" ]]; then
+          export ORG_GRADLE_PROJECT_signingKeyId="$SIGNING_KEY_ID"
+        fi
+        ./gradlew --no-daemon --no-parallel publishToMavenCentral -PbuildSrc.skipTests=true

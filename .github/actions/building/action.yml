@@ -1,0 +1,17 @@
+name: Build
+description: Check INFRA LDAP, its build plugins and local Maven publications
+inputs:
+  java-version:
+    description: JDK version to compile and test with
+    default: '25'
+runs:
+  using: composite
+  steps:
+    - name: Set Up Java and Gradle
+      uses: ./.github/actions/setup-java-gradle
+      with:
+        java-version: ${{ inputs.java-version }}
+
+    - name: Check libraries and build plugins
+      shell: bash
+      run: ./gradlew -DCI=true --no-daemon --no-parallel --stacktrace :buildSrc:test :buildSrc:validatePlugins check publishAllPublicationsToLocalRepository

@@ -3,6 +3,7 @@ import infra.publishing.PublishingType
 plugins {
   id 'infra.convention.root'
   id 'infra.convention.docs'
+  id 'jacoco-report-aggregation'
   id 'cn.infra-tech.maven-central-publishing'
   id 'io.spring.antora.generate-antora-yml' version '0.0.1'
   id 'org.antora' version '1.0.0'
@@ -17,6 +18,21 @@ description = "INFRA LDAP"
 
 mavenCentral {
   publishingType = PublishingType.USER_MANAGED
+}
+
+dependencies {
+  jacocoAggregation platform(project(':infra-ldap-dependencies'))
+  jacocoAggregation project(':infra-ldap-core')
+  jacocoAggregation project(':infra-ldap-ldif-core')
+  jacocoAggregation project(':infra-ldap-test')
+}
+
+reporting {
+  reports {
+    testCodeCoverageReport(JacocoCoverageReport) {
+      testSuiteName = 'test'
+    }
+  }
 }
 
 nohttp {

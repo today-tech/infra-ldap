@@ -1,0 +1,42 @@
+name: Codecov
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: &docs
+      - 'readme.adoc'
+      - 'modules/**'
+      - 'src/docs/**'
+      - 'antora*.yml'
+      - 'package*.json'
+      - '.github/workflows/refresh-docs.yml'
+      - '.gitignore'
+  pull_request:
+    branches: [main, 'dev/**', 'fix/**', 'feat/**', 'feature/**']
+    paths-ignore: *docs
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  code-coverage:
+    if: github.repository == 'today-tech/infra-ldap'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-java-gradle
+      - name: Test Coverage
+        run: ./gradlew -DCI=true --no-daemon --no-parallel --stacktrace testCodeCoverageReport
+      - name: Report coverage to Codecov
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          files: build/reports/jacoco/testCodeCoverageReport/testCodeCoverageReport.xml
+          disable_search: true
+          token: ${{ secrets.CODECOV_TOKEN }}

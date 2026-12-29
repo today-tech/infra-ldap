@@ -59,11 +59,14 @@ cd infra-ldap
 运行 `./gradlew publishAllPublicationsToLocalRepository` 可在 `build/publications/repos/` 检查三个库的 JAR、源码、Javadoc 和 POM。
 运行 `./gradlew publishToMavenCentral --dry-run` 可预览上传任务。
 
-维护者可在 `today-tech/infra-ldap` 的 `main` 分支手动运行 `Publish INFRA LDAP` 工作流。输入的版本必须与 `gradle.properties` 一致。
-`maven-central` 环境使用 `SNAPSHOTS_USERNAME`、`SNAPSHOTS_TOKEN`、`MAVEN_GPG_PRIVATE_KEY` 和 `SIGNPWD` 四项 GitHub Secrets。需要指定签名子密钥时，还可设置 `SIGNID`。
-快照发布到 Maven Central Snapshots。发布正式版前，先将 `buildSrc/gradle.properties` 中的 `infraVersion` 更新为正式版。上传后在 Central Portal 确认发布。
+`CI` 在 Ubuntu 和 macOS 上分别使用 Liberica JDK 21、25 运行检查，并验证本地 Maven 发布。`Codecov` 和 `Coveralls` 使用 `./gradlew testCodeCoverageReport` 生成的三个库的 JaCoCo 聚合报告。Codecov 上传令牌使用仓库 Secret `CODECOV_TOKEN`。
 
-参考文档工作流自动验证文档构建。启用 GitHub Pages 的 GitHub Actions 部署方式后，可从 `main` 手动运行 `Reference documentation` 部署文档。
+在 `maven-central` 环境配置 `SNAPSHOTS_USERNAME`、`SNAPSHOTS_TOKEN`、`MAVEN_GPG_PRIVATE_KEY` 和 `SIGNPWD` 四项 GitHub Secrets。需要指定签名子密钥时，还可设置 `SIGNID`。若限制环境的部署来源，请允许 `main` 分支和 `v*` 标签。
+
+* 快照：推送到 `main` 并通过 CI 后，`Deploy` 将以 `-SNAPSHOT` 结尾的版本发布到 Maven Central Snapshots。仅修改文档或未配置发布凭据时跳过快照发布。
+* 正式版：将 `buildSrc/gradle.properties` 中的 `infraVersion` 切换到已发布的版本，并将根目录 `gradle.properties` 中的 `version` 改为非快照版本。推送与该版本匹配的 `v<版本号>` 标签（如 `v1.0-Alpha.1`）会触发 `Release`。通过检查并上传后，请在 Central Portal 确认发布。工作流最多等待 60 分钟，确认三个库的 JAR 和 POM 同步后，将参考文档和 Javadoc 归档到本次运行的 Artifacts。
+
+`Refresh project documentation` 在拉取请求和 `main` 分支推送时构建参考文档。启用 GitHub Pages 的 GitHub Actions 部署方式后，推送到 `main` 会自动部署文档，也可以在该分支手动运行工作流。
 
 == 获取支持
 请到 https://github.com/today-tech/infra-ldap/issues[INFRA LDAP 问题跟踪页]反馈问题。
