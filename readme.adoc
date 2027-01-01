@@ -63,7 +63,7 @@ cd infra-ldap
 
 在 `maven-central` 环境配置 `SNAPSHOTS_USERNAME`、`SNAPSHOTS_TOKEN`、`MAVEN_GPG_PRIVATE_KEY` 和 `SIGNPWD` 四项 GitHub Secrets。需要指定签名子密钥时，还可设置 `SIGNID`。若限制环境的部署来源，请允许 `main` 分支和 `v*` 标签。
 
-* 快照：推送到 `main` 并通过 CI 后，`Deploy` 将以 `-SNAPSHOT` 结尾的版本发布到 Maven Central Snapshots。仅修改文档或未配置发布凭据时跳过快照发布。
+* 快照：推送到 `main` 时，`Deploy` 与 `CI` 独立运行，无需等待检查通过。`Deploy` 将以 `-SNAPSHOT` 结尾的版本发布到 Maven Central Snapshots。仅修改文档或未配置发布凭据时跳过快照发布。
 * 正式版：将 `buildSrc/gradle.properties` 中的 `infraVersion` 切换到已发布的版本，并将根目录 `gradle.properties` 中的 `version` 改为非快照版本。推送与该版本匹配的 `v<版本号>` 标签（如 `v1.0-Alpha.1`）会触发 `Release`。通过检查并上传后，请在 Central Portal 确认发布。工作流最多等待 60 分钟，确认三个库的 JAR 和 POM 同步后，将参考文档和 Javadoc 归档到本次运行的 Artifacts。
 
 `Refresh project documentation` 在拉取请求和 `main` 分支推送时构建参考文档。启用 GitHub Pages 的 GitHub Actions 部署方式后，推送到 `main` 会自动部署文档，也可以在该分支手动运行工作流。

@@ -43,9 +43,3 @@ jobs:
       - uses: ./.github/actions/building
         with:
           java-version: ${{ matrix.java }}
-
-  deploy-snapshot:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted
-    needs: check
-    uses: ./.github/workflows/deploy-snapshots.yml
-    secrets: inherit
