@@ -1,6 +1,6 @@
 pluginManagement {
   plugins {
-    id 'com.intershop.gradle.javacc' version '6.1.0'
+    id 'com.intershop.gradle.javacc' version '7.0.0'
   }
   repositories {
     gradlePluginPortal()
