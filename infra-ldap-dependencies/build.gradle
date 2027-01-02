@@ -54,7 +54,7 @@ dependencies {
     api "org.aspectj:aspectjrt:$aspectjVersion"
     api "org.aspectj:aspectjweaver:$aspectjVersion"
     api "org.assertj:assertj-core:$buildVersions.assertjVersion"
-    api "org.awaitility:awaitility:4.2.2"
+    api "org.awaitility:awaitility:4.4.1"
     api "org.freemarker:freemarker:2.3.35"
     api "org.hibernate:hibernate-core-jakarta:5.6.15.Final"
     api "org.hsqldb:hsqldb:2.7.4"
